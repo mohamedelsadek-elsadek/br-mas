@@ -2388,13 +2388,13 @@ function saveShift(){
  const feed=fInp&&fInp.value!==''?Number(fInp.value):0;
  const weight=wInp&&wInp.value!==''?Number(wInp.value):'';
  let rec=DB.daily.find(d=>d.cycleId===cyc.id&&d.date===dailyState.date&&d.shift===dailyState.shift&&d.houseId===h.id);
- if(rec){rec.dead=dead;rec.feed=feed;rec.weight=weight;}
+ if(rec){rec.dead=dead;rec.feed=feed;rec.weight=weight;rec._ts=Date.now();}
  else{DB.daily.push({id:uid('d'),cycleId:cyc.id,farmId:cyc.farm,houseId:h.id,
  date:dailyState.date,shift:dailyState.shift,closed:false,dead,feed,weight,water:0});}
  });
  const water=$('#sfWater').value!==''?Number($('#sfWater').value):0;
  let wRec=DB.daily.find(d=>d.cycleId===cyc.id&&d.date===dailyState.date&&d.shift===dailyState.shift&&d.houseId==='_farm_');
- if(wRec){wRec.water=water;}
+ if(wRec){wRec.water=water;wRec._ts=Date.now();}
  else{DB.daily.push({id:uid('d'),cycleId:cyc.id,farmId:cyc.farm,houseId:'_farm_',
  date:dailyState.date,shift:dailyState.shift,closed:false,dead:0,feed:0,water});}
  save();toast('تم حفظ '+SHIFTS.find(s=>s.id===dailyState.shift).name+' (كل العنابر) ✓');
