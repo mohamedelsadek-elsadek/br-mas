@@ -1,0 +1,137 @@
+[
+ {
+  "case": "email derived from username",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "explicit authEmail wins",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "sign-in with claims",
+  "result": "PASS",
+  "extra": "reason="
+ },
+ {
+  "case": "missing role claim refuses cloud",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "bad password refuses cloud",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm user: query listeners created",
+  "result": "PASS",
+  "extra": "n=20"
+ },
+ {
+  "case": "farm user: own farm node listener",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm user: no recon listener",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm user: no users listener",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm user: query field is farmId",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "super: plain listeners incl. recon",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "super: no users listener in sync2",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm build: own rows only",
+  "result": "PASS",
+  "extra": "cycles/c1,daily/d1,birdMoves/bm1,sales/s1,workers/w1,equipment/e1,faults/ft1"
+ },
+ {
+  "case": "farm build: foreign rows skipped",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm build: birdMove gets farmId backfilled",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm build: fault gets farmId via equipment",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm build: no credentials in any row",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm build: no _meta sent",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm build: never writes legacy root",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm build: unattributable row refuses push",
+  "result": "PASS",
+  "extra": "[{\"coll\":\"daily\",\"id\":\"d9\"}]"
+ },
+ {
+  "case": "acct: read-only refuses push",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "super build: includes recon and other farms",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "super build: strips credentials from user rows",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "commit writes under erp2",
+  "result": "PASS",
+  "extra": "path=erp2"
+ },
+ {
+  "case": "second commit is a no-op",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "tombstone written as a row",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "tombstone not re-sent twice",
+  "result": "PASS",
+  "extra": ""
+ }
+]

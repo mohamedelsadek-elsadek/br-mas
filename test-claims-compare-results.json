@@ -1,0 +1,62 @@
+[
+ {
+  "case": "claims table built",
+  "result": "PASS",
+  "extra": "blocking=0"
+ },
+ {
+  "case": "email derived",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm claim carried",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "unknown role blocks",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "farm role without farm blocks",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "unknown farm blocks",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "duplicate username blocks",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "global role with farm warns only",
+  "result": "PASS",
+  "extra": ""
+ },
+ {
+  "case": "identical shapes compare ok",
+  "result": "PASS",
+  "extra": "old=3 new=3"
+ },
+ {
+  "case": "missing row detected",
+  "result": "PASS",
+  "extra": "[\"daily/d2\"]"
+ },
+ {
+  "case": "farm mismatch detected",
+  "result": "PASS",
+  "extra": "[{\"row\":\"daily/d1\",\"sameTs\":true,\"farmMismatch\":true}]"
+ },
+ {
+  "case": "extra row reported",
+  "result": "PASS",
+  "extra": ""
+ }
+]
