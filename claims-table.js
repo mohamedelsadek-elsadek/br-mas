@@ -32,6 +32,7 @@ function build(db,opts){
     if(farm&&!farmIds.has(farm))errors.push({user:username,code:'FARM_NOT_FOUND',farm});
     if(role!=='farm'&&role!=='attend'&&farm)errors.push({user:username,code:'GLOBAL_ROLE_WITH_FARM',farm,warn:true});
     if(/@/.test(username))errors.push({user:username,code:'USERNAME_LOOKS_LIKE_EMAIL',warn:true});
+    if(email&&!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))errors.push({user:username,code:'INVALID_EMAIL',email});
     rows.push({id,username,email,role,farm,displayName:(u&&u.name)||''});
   });
   const blocking=errors.filter(e=>!e.warn);
