@@ -350,10 +350,28 @@ function applyMerge(db,file,plan){
   });
   return n;
 }
+/* ===== قايمة حسابات شاشة الدخول (login-users.json) =====
+   بتتحول لقايمة أسماء، وأي اسم فيها بيروح Firebase دايمًا. اسم مش صالح
+   (عربي أو فيه @) بيتشال، والملف لو ناقص أو بايظ بترجع قايمة فاضية. */
+function parseRoster(json){
+  var arr=(json&&Array.isArray(json.users))?json.users:[];
+  var out=[],seen={};
+  arr.forEach(function(u){
+    if(!u)return;
+    var username=String(u.username==null?'':u.username).trim();
+    if(!/^[A-Za-z0-9._%+-]+$/.test(username))return;
+    var key=username.toLowerCase();
+    if(seen[key])return;
+    seen[key]=true;
+    out.push({username:key,name:String(u.name==null||u.name===''?username:u.name)});
+  });
+  return out;
+}
 /* الدوال دي بتتنادي من التطبيق على instance المزامنة (S2)، مش على الـnamespace،
    فلازم تتحط على الـprototype وإلا بتبقى undefined وكل دمج بيتخطى. */
 Sync2.prototype.mergeRows=mergeRows;
 Sync2.prototype.planMerge=planMerge;
 Sync2.prototype.applyMerge=applyMerge;
-return {create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS};
+Sync2.prototype.parseRoster=parseRoster;
+return {create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS,parseRoster:parseRoster};
 });

@@ -1,0 +1,18 @@
+{
+  "updated": "2026-12-11",
+  "note": "قايمة الحسابات اللي بتظهر في شاشة الدخول. القيمة = اسم المستخدم (من غير @)، والبرنامج بيحوّلها لبريد <username>@br-mas.local.",
+  "users": [
+    { "username": "admin", "name": "المدير العام" },
+    { "username": "farm1", "name": "المزرعة الجديدة" },
+    { "username": "farm2", "name": "مزرعة 5&6" },
+    { "username": "farm3", "name": "الكوثر" },
+    { "username": "farm4", "name": "الحاج عبد الباسط" },
+    { "username": "farm5", "name": "الحاج وفيق" },
+    { "username": "farm6", "name": "الغراقة" },
+    { "username": "mostafa", "name": "مهندس مصطفي" },
+    { "username": "elbehrawy", "name": "مهندس البحراوي" },
+    { "username": "reda", "name": "مهندس رضا" },
+    { "username": "sabry", "name": "مهندس صبري" },
+    { "username": "gharib", "name": "مهندس غريب" }
+  ]
+}

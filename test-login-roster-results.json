@@ -1,0 +1,77 @@
+{
+ "total": 14,
+ "passed": 14,
+ "failed": 0,
+ "cases": [
+  {
+   "case": "roster parses all twelve accounts",
+   "result": "PASS",
+   "extra": "n=12"
+  },
+  {
+   "case": "admin is first",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farm accounts present",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "engineer accounts present",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "arabic display names kept",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "every roster name resolves to its own email",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "admin resolves to admin@br-mas.local",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "missing file yields empty roster",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "broken json object yields empty roster",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "invalid usernames are dropped",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "duplicates collapse",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "empty name falls back to username",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "parseRoster on namespace",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "parseRoster on instance",
+   "result": "PASS",
+   "extra": ""
+  }
+ ]
+}

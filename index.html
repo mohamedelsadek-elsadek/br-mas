@@ -1952,11 +1952,37 @@ function gsRun(q){
    <span style="color:var(--txt3)">←</span></div>`).join('');
 }
 $('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal();});
+var LOGIN_ROSTER=null;   /* قايمة حسابات الدخول من login-users.json — null يعني الملف مش موجود */
+function loadLoginRoster(){
+ try{
+  fetch('login-users.json?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+   var list=(window.Sync2&&Sync2.parseRoster)?Sync2.parseRoster(j):[];
+   if(list.length){
+    LOGIN_ROSTER=list;
+    if(!ME&&document.getElementById('login')&&document.getElementById('login').style.display!=='none')renderLogin();
+   }
+  }).catch(function(e){console.warn('login roster',e);});
+ }catch(e){console.warn('login roster',e);}
+}
+function onLoginUserChange(){
+ var sel=document.getElementById('lgUser'),other=document.getElementById('lgUserOther');
+ if(!other)return;
+ var isOther=!!(sel&&sel.value==='__other__');
+ other.style.display=isOther?'block':'none';
+ if(isOther)other.focus();
+}
 function renderLogin(){
- const opts=DB.users.map(u=>`<option value="${u.id}">${esc(u.name)} — ${roleDef(u.role).name}</option>`).join('');
- const userField=DB.users.length
-  ? `<select id="lgUser">${opts}</select>`
-  : `<input type="text" id="lgUser" placeholder="البريد الإلكتروني أو اسم المستخدم" autocomplete="username" autocapitalize="none" spellcheck="false">`;
+ let userField;
+ if(LOGIN_ROSTER&&LOGIN_ROSTER.length){
+  const opts=LOGIN_ROSTER.map(u=>`<option value="${esc(u.username)}">${esc(u.name)}</option>`).join('');
+  userField=`<select id="lgUser" onchange="onLoginUserChange()">${opts}<option value="__other__">حساب آخر…</option></select>
+   <input type="text" id="lgUserOther" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" spellcheck="false" style="display:none;margin-top:6px">`;
+ }else{
+  const opts=DB.users.map(u=>`<option value="${u.id}">${esc(u.name)} — ${roleDef(u.role).name}</option>`).join('');
+  userField=DB.users.length
+   ? `<select id="lgUser">${opts}</select>`
+   : `<input type="text" id="lgUser" placeholder="البريد الإلكتروني أو اسم المستخدم" autocomplete="username" autocapitalize="none" spellcheck="false">`;
+ }
  $('#login').innerHTML=`
  <div class="login-card">
  <div class="logo">🐔</div>
@@ -1985,15 +2011,22 @@ function enterApp(u,pass){
  setTimeout(()=>{ if(autoCloseSweep())go(CUR); },400);
 }
 function doLogin(){
- const raw=$('#lgUser').value, pass=$('#lgPass').value;
+ const sel=$('#lgUser');
+ let raw=sel?sel.value:'';
+ if(raw==='__other__'){const o=$('#lgUserOther');raw=o?o.value:'';}
+ const pass=$('#lgPass').value;
+ const rosterOn=!!(LOGIN_ROSTER&&LOGIN_ROSTER.length);
  const u=findLocalUser(raw);
- // 🔐 v86: المقارنة بالتجزئة — مع دعم مؤقت للنص القديم وتحويله فوراً عند أول دخول
+ /* 🔐 v86: المقارنة بالتجزئة — مع دعم مؤقت للنص القديم وتحويله فوراً عند أول دخول
+    ملاحظة: لما قايمة الحسابات محمّلة، مسار الباسورد المحلي بيتقفل خلاص — كل دخول بيروح Firebase. */
  let ok=false;
- if(u&&u.passH){ok=hashPass(pass,u.salt||'')===u.passH;}
- else if(u&&u.pass!=null){ok=u.pass===pass;if(ok){u.salt=uid('s')+Math.random().toString(36).slice(2,10);u.passH=hashPass(pass,u.salt);delete u.pass;u._ts=Date.now();save();}}
+ if(!rosterOn){
+  if(u&&u.passH){ok=hashPass(pass,u.salt||'')===u.passH;}
+  else if(u&&u.pass!=null){ok=u.pass===pass;if(ok){u.salt=uid('s')+Math.random().toString(36).slice(2,10);u.passH=hashPass(pass,u.salt);delete u.pass;u._ts=Date.now();save();}}
+ }
  if(ok){enterApp(u,pass);return;}
  // v200: مفيش حساب محلي مطابق → نجرّب الحساب الحقيقي على Firebase
- const ident=u?String(u.username||u.id):String(raw||'').trim();
+ const ident=rosterOn?String(raw||'').trim():(u?String(u.username||u.id):String(raw||'').trim());
  if(SYNC2_ENABLED&&window.Sync2&&S2&&ident&&pass){
   $('#lgErr').textContent='جارٍ التحقق…';
   S2.signIn({username:ident},pass).then(function(r){
@@ -10503,6 +10536,7 @@ function installApp(){
  },true);
 })();
 renderLogin();
+loadLoginRoster();
 </script>
 <script>
 /* تسجيل Service Worker من ملف حقيقي (sw.js بجانب index.html) — التسجيل من Blob ممنوع في المتصفحات */
