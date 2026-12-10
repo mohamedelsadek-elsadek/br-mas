@@ -1,0 +1,72 @@
+{
+ "total": 13,
+ "passed": 13,
+ "failed": 0,
+ "cases": [
+  {
+   "case": "farm listener is on its own farm node",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "single farm arrives as an id-keyed map",
+   "result": "PASS",
+   "extra": "keys=f1xva3g39d0"
+  },
+  {
+   "case": "DB.farms holds exactly one farm row",
+   "result": "PASS",
+   "extra": "len=1"
+  },
+  {
+   "case": "houses kept as a field on the farm row",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "no phantom row named houses",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "renderDaily filter finds the farm",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "merge reports the add",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "null farm value changes nothing",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "daily rows merge by id",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "nested array is not turned into a row",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "bare array value is ignored",
+   "result": "PASS",
+   "extra": "len=0"
+  },
+  {
+   "case": "super listens on the whole farms node",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "super gets every farm as a row",
+   "result": "PASS",
+   "extra": "ids=f1xva3g39d0,fb47rtq39cf"
+  }
+ ]
+}

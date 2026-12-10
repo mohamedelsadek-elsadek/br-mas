@@ -1,0 +1,82 @@
+{
+ "total": 15,
+ "passed": 15,
+ "failed": 0,
+ "cases": [
+  {
+   "case": "newer file row queued for update",
+   "result": "PASS",
+   "extra": "u=1"
+  },
+  {
+   "case": "older file row keeps local",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "missing _ts treated as oldest",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "file-only row listed, not queued",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "users/_del/settings/_meta skipped",
+   "result": "PASS",
+   "extra": "{\"users\":1,\"_del\":2,\"settings\":1,\"_meta\":1,\"other\":0}"
+  },
+  {
+   "case": "totals match buckets",
+   "result": "PASS",
+   "extra": "{\"updates\":1,\"localNewer\":3,\"fileOnly\":1,\"otherFarm\":0}"
+  },
+  {
+   "case": "only the newer row is applied",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "applied row keeps the file value and _ts",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "older local row untouched",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "file-only row not written",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "local-only rows are never deleted",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farm role: other farm row excluded",
+   "result": "PASS",
+   "extra": "{\"updates\":1,\"localNewer\":0,\"fileOnly\":0,\"otherFarm\":1}"
+  },
+  {
+   "case": "farm role: other farm row not applied",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "baseline: nothing pushed before the merge",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "after merge only the merged row is pushed",
+   "result": "PASS",
+   "extra": "keys=daily/d1"
+  }
+ ]
+}

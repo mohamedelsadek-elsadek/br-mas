@@ -168,7 +168,18 @@ Sync2.prototype.attach=function(h){
     if(p.path)ref=self.db.ref(p.path);
     else if(p.query)ref=self.db.ref(self.root+'/'+p.coll).orderByChild(p.query.field).equalTo(p.query.value);
     else ref=self.db.ref(self.root+'/'+p.coll);
-    var cb=function(snap){if(h.onCollection)h.onCollection(p.coll,snap&&snap.val?snap.val():null);};
+    /* مسار صف واحد (مزرعة المستخدم) بيرجع كائن مش خريطة — بنلفّه بمفتاح الـid
+       عشان الدمج يتعامل معاه كصف، وبنسقط أي قيمة مش صف (زي houses). */
+    var cb=function(snap){
+      var v=snap&&snap.val?snap.val():null;
+      if(p.path){
+        if(!v||typeof v!=='object'){if(h.onCollection)h.onCollection(p.coll,null);return;}
+        var id=v.id!=null?String(v.id):String(p.path).split('/').pop();
+        var row=Object.assign({},v,{id:id});
+        var wrapped={};wrapped[id]=row;v=wrapped;
+      }
+      if(h.onCollection)h.onCollection(p.coll,v);
+    };
     ref.on('value',cb,function(err){if(h.onError)h.onError(p.coll,err);});
     self.refs.push({ref:ref,cb:cb,coll:p.coll,path:p.path||(self.root+'/'+p.coll),query:p.query});
   });
@@ -257,5 +268,87 @@ Sync2.prototype.commit=function(db){
     return {ok:true,sent:keys.length,counts:plan.counts,skipped:plan.skipped};
   }).catch(function(e){return {ok:false,reason:'write-failed',detail:String(e&&e.message||e)};});
 };
-return {create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey};
+function mergeRows(db,coll,val){
+  var out={changed:false,added:0,updated:0,removed:0};
+  if(!coll||!db)return out;
+  var incoming=[];
+  if(val&&typeof val==='object'){
+    Object.keys(val).forEach(function(k){
+      var r=val[k];
+      if(!r||typeof r!=='object'||Array.isArray(r))return;
+      if(r._del!=null){if(!db._del)db._del={};db._del[k]=r._del;return;}
+      if(r.id==null)r.id=k;
+      incoming.push(r);
+    });
+  }
+  if(!Array.isArray(db[coll]))db[coll]=[];
+  var byId={};db[coll].forEach(function(r){if(r&&r.id!=null)byId[r.id]=r;});
+  incoming.forEach(function(r){
+    var cur=byId[r.id];
+    if(!cur){db[coll].push(r);byId[r.id]=r;out.added++;out.changed=true;return;}
+    if((r._ts||0)>(cur._ts||0)){var i=db[coll].indexOf(cur);if(i>=0)db[coll][i]=r;byId[r.id]=r;out.updated++;out.changed=true;}
+  });
+  if(db._del){var before=db[coll].length;db[coll]=db[coll].filter(function(r){return !(r&&db._del[r.id]);});if(db[coll].length!==before){out.removed=before-db[coll].length;out.changed=true;}}
+  return out;
+}
+/* ===== استيراد ودمج (merge import) =====
+   دمج بالـ id: الأحدث _ts هو اللي يكسب. مفيش حذف، ومفيش استبدال للـ DB كله،
+   وأي صف موجود في الملف بس بيتعرض في قايمة وميتكتبش لوحده. */
+var MERGE_COLLECTIONS=['farms','cycles','daily','feedMoves','medMoves','birdMoves','recon','sales','yearlyRef','workers','wAbsence','medStock','equipment','faults','cleaning','issues','symptomLogs','attendanceLogs','cleaningJobs','whItems','whMoves','whCfg'];
+function tsOf(r){var t=r&&r._ts;return (typeof t==='number'&&isFinite(t))?t:0;}
+function rowMapOf(arr){var m={};(Array.isArray(arr)?arr:[]).forEach(function(r){if(r&&r.id!=null)m[String(r.id)]=r;});return m;}
+function rowFarmOf(coll,row){
+  if(!row)return null;
+  if(coll==='farms')return row.id!=null?String(row.id):null;
+  if(row.farmId!=null&&row.farmId!=='')return String(row.farmId);
+  if(row.farm!=null&&row.farm!=='')return String(row.farm);
+  return null;
+}
+function planMerge(db,file,opts){
+  opts=opts||{};
+  var farm=opts.farm?String(opts.farm):null;
+  var plan={updates:[],localNewer:[],fileOnly:[],otherFarm:[],byColl:{},skipped:{users:0,_del:0,settings:0,_meta:0,other:0}};
+  db=db||{};file=file||{};
+  Object.keys(file).forEach(function(k){
+    if(MERGE_COLLECTIONS.indexOf(k)>=0)return;
+    if(k==='users'){plan.skipped.users+=(Array.isArray(file[k])?file[k].length:1);return;}
+    if(k==='_del'){plan.skipped._del+=Object.keys(file[k]||{}).length;return;}
+    if(k==='settings'){plan.skipped.settings++;return;}
+    if(k==='_meta'){plan.skipped._meta++;return;}
+    plan.skipped.other++;
+  });
+  MERGE_COLLECTIONS.forEach(function(coll){
+    var local=rowMapOf(db[coll]);
+    var rows=Array.isArray(file[coll])?file[coll]:[];
+    var c={updates:0,localNewer:0,fileOnly:0,otherFarm:0};
+    rows.forEach(function(fr){
+      if(!fr||fr.id==null)return;
+      var id=String(fr.id);
+      var cur=local[id];
+      if(!cur){c.fileOnly++;plan.fileOnly.push({coll:coll,id:id});return;}
+      if(tsOf(fr)<=tsOf(cur)){c.localNewer++;plan.localNewer.push({coll:coll,id:id});return;}
+      if(farm&&FARM_SCOPED.indexOf(coll)>=0&&rowFarmOf(coll,fr)!==farm){c.otherFarm++;plan.otherFarm.push({coll:coll,id:id});return;}
+      if(farm&&coll==='farms'&&id!==farm){c.otherFarm++;plan.otherFarm.push({coll:coll,id:id});return;}
+      c.updates++;plan.updates.push({coll:coll,id:id});
+    });
+    plan.byColl[coll]=c;
+  });
+  plan.totals={updates:plan.updates.length,localNewer:plan.localNewer.length,fileOnly:plan.fileOnly.length,otherFarm:plan.otherFarm.length};
+  return plan;
+}
+function applyMerge(db,file,plan){
+  var n=0;
+  if(!db||!file||!plan)return 0;
+  (plan.updates||[]).forEach(function(u){
+    var src=rowMapOf(file[u.coll])[u.id];
+    if(!src)return;
+    if(!Array.isArray(db[u.coll]))db[u.coll]=[];
+    var i=-1;
+    for(var k=0;k<db[u.coll].length;k++){if(db[u.coll][k]&&String(db[u.coll][k].id)===u.id){i=k;break;}}
+    if(i>=0)db[u.coll][i]=src;else db[u.coll].push(src);
+    n++;
+  });
+  return n;
+}
+return {create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS};
 });

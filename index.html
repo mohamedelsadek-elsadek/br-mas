@@ -10081,6 +10081,8 @@ function renderSettings(){
  <button class="btn btn-sm" onclick="exportDB()">⬇️ تصدير نسخة احتياطية</button>
  <button class="btn-sec btn-sm" onclick="$('#impFile').click()">⬆️ استيراد نسخة</button>
  <input type="file" id="impFile" accept=".json" style="display:none" onchange="importDB(this)">
+ <button class="btn-sec btn-sm" onclick="$('#mergeFile').click()">🔀 استيراد ودمج</button>
+ <input type="file" id="mergeFile" accept=".json" style="display:none" onchange="mergeImportPreview(this)">
  ${isSuper?'<button class="btn-red btn-sm" onclick="resetDB()">🗑️ تصفير كل البيانات</button>':''}
  </div>
  <div class="hint">النسخة الحالية محفوظة محلياً في المتصفح (LocalStorage). الإصدار النهائي سيستخدم Firebase للمزامنة اللحظية والنسخ التلقائية.</div>
@@ -10306,6 +10308,51 @@ function exportReportCSV(elId,name){
 }
 function importDB(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
  r.onload=e=>{try{DB=JSON.parse(e.target.result);save();toast('تم الاستيراد ✓');renderApp();}catch(err){toast('ملف غير صالح',1);}};r.readAsText(f);}
+/* 🔀 استيراد ودمج: معاينة أولاً، ومفيش أي كتابة قبل تأكيد صريح.
+   دمج بالـ id، الأحدث _ts يكسب، ومفيش حذف ولا استبدال للـ DB. */
+var MERGE_PENDING=null;
+function mergeImportPreview(inp){
+ const f=inp.files[0];inp.value='';if(!f)return;
+ if(!S2||!S2.planMerge){toast('وحدة المزامنة مش محمّلة',1);return;}
+ const r=new FileReader();
+ r.onload=e=>{
+  let file=null;
+  try{file=JSON.parse(e.target.result);}catch(err){toast('ملف غير صالح',1);return;}
+  if(!file||typeof file!=='object'){toast('ملف غير صالح',1);return;}
+  const opts={farm:(S2&&S2.role==='farm')?S2.farm:null};
+  let plan=null;
+  try{plan=S2.planMerge(DB,file,opts);}catch(err){console.warn('planMerge',err);toast('تعذّر تحليل الملف',1);return;}
+  MERGE_PENDING={file:file,plan:plan};
+  const t=plan.totals;
+  const colls=Object.keys(plan.byColl).filter(c=>plan.byColl[c].updates||plan.byColl[c].fileOnly);
+  const rowsHtml=colls.map(c=>{const x=plan.byColl[c];
+   return `<tr><td>${esc(c)}</td><td class="num">${x.updates}</td><td class="num">${x.localNewer}</td><td class="num">${x.fileOnly}</td></tr>`;}).join('');
+  const skipped=plan.skipped.users+plan.skipped._del+plan.skipped.settings+plan.skipped._meta+plan.skipped.other;
+  const fo=plan.fileOnly.slice(0,10).map(x=>esc(x.coll)+'/'+esc(x.id)).join('، ');
+  const body=`<div class="hint" style="margin-bottom:10px">معاينة فقط — مفيش أي كتابة قبل ما تدوس تأكيد. الدمج بالـ id، والأحدث _ts هو اللي يكسب، ومفيش حذف.</div>
+   <div class="row-fields g2" style="margin-bottom:10px">
+    <div><b>${t.updates}</b> صف هيتحدّث من الملف</div>
+    <div><b>${t.localNewer}</b> صف الجهاز أحدث (مش هيتغير)</div>
+    <div><b>${t.fileOnly}</b> صف في الملف بس (مش هيتكتب)</div>
+    <div><b>${skipped}</b> عنصر مستثنى (مستخدمين / حذف / إعدادات)</div>
+   </div>
+   ${colls.length?`<div class="tbl-wrap"><table><thead><tr><th>المجموعة</th><th class="num">هيتحدّث</th><th class="num">الجهاز أحدث</th><th class="num">في الملف بس</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`:''}
+   ${plan.fileOnly.length?`<div class="hint" style="margin-top:8px">أمثلة صفوف في الملف بس: ${fo}${plan.fileOnly.length>10?' …':''}</div>`:''}`;
+  openModal('🔀 استيراد ودمج',body,
+   `<button class="btn" onclick="applyMergeImport()">تأكيد الدمج (${t.updates} صف)</button>
+    <button class="btn-sec" onclick="MERGE_PENDING=null;closeModal()">إلغاء</button>`,true);
+ };
+ r.readAsText(f);
+}
+function applyMergeImport(){
+ if(!MERGE_PENDING){toast('مفيش ملف',1);return;}
+ let n=0;
+ try{n=S2.applyMerge(DB,MERGE_PENDING.file,MERGE_PENDING.plan);}catch(e){console.warn('applyMerge',e);toast('فشل الدمج',1);return;}
+ MERGE_PENDING=null;closeModal();
+ if(n)save();
+ toast(n?('تم دمج '+n+' صف ✓'):'مفيش صفوف تحتاج تحديث');
+ try{renderApp();}catch(e){}
+}
 function resetDB(){if(!confirm('تصفير كل البيانات؟ لا يمكن التراجع.'))return;DB=defaultDB();save();toast('تم التصفير');renderApp();}
 const SHEETS=[];
 try{ migratePasswords(); }catch(e){console.warn('migrate',e);}
@@ -10345,26 +10392,9 @@ function s2SignIn(user,pass){
 }
 function s2Merge(coll,val){
   if(!coll)return;
-  var incoming=[];
-  if(val&&typeof val==='object'){
-    Object.keys(val).forEach(function(k){
-      var r=val[k];
-      if(!r||typeof r!=='object')return;
-      if(r._del!=null){if(!DB._del)DB._del={};DB._del[k]=r._del;return;}
-      if(r.id==null)r.id=k;
-      incoming.push(r);
-    });
-  }
-  if(!Array.isArray(DB[coll]))DB[coll]=[];
-  var byId={};DB[coll].forEach(function(r){if(r&&r.id!=null)byId[r.id]=r;});
-  var changed=false;
-  incoming.forEach(function(r){
-    var cur=byId[r.id];
-    if(!cur){DB[coll].push(r);byId[r.id]=r;changed=true;return;}
-    if((r._ts||0)>(cur._ts||0)){var i=DB[coll].indexOf(cur);if(i>=0)DB[coll][i]=r;byId[r.id]=r;changed=true;}
-  });
-  if(DB._del){var before=DB[coll].length;DB[coll]=DB[coll].filter(function(r){return !(r&&DB._del[r.id]);});if(DB[coll].length!==before)changed=true;}
-  if(!changed)return;
+  var res=null;
+  try{res=(S2&&S2.mergeRows)?S2.mergeRows(DB,coll,val):null;}catch(e){console.warn('S2 merge',e);return;}
+  if(!res||!res.changed)return;
   try{localStorage.setItem(DBKEY,JSON.stringify(DB));}catch(e){}
   clearTimeout(S2_RENDER_T);
   S2_RENDER_T=setTimeout(function(){
