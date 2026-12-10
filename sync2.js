@@ -350,5 +350,10 @@ function applyMerge(db,file,plan){
   });
   return n;
 }
+/* الدوال دي بتتنادي من التطبيق على instance المزامنة (S2)، مش على الـnamespace،
+   فلازم تتحط على الـprototype وإلا بتبقى undefined وكل دمج بيتخطى. */
+Sync2.prototype.mergeRows=mergeRows;
+Sync2.prototype.planMerge=planMerge;
+Sync2.prototype.applyMerge=applyMerge;
 return {create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS};
 });

@@ -1,0 +1,92 @@
+{
+ "total": 17,
+ "passed": 17,
+ "failed": 0,
+ "cases": [
+  {
+   "case": "instance has mergeRows",
+   "result": "PASS",
+   "extra": "typeof=function"
+  },
+  {
+   "case": "instance has planMerge",
+   "result": "PASS",
+   "extra": "typeof=function"
+  },
+  {
+   "case": "instance has applyMerge",
+   "result": "PASS",
+   "extra": "typeof=function"
+  },
+  {
+   "case": "instance has seedBaseline",
+   "result": "PASS",
+   "extra": "typeof=function"
+  },
+  {
+   "case": "instance has seedCollection",
+   "result": "PASS",
+   "extra": "typeof=function"
+  },
+  {
+   "case": "instance has signIn",
+   "result": "PASS",
+   "extra": "typeof=function"
+  },
+  {
+   "case": "instance has attach",
+   "result": "PASS",
+   "extra": "typeof=function"
+  },
+  {
+   "case": "instance has commit",
+   "result": "PASS",
+   "extra": "typeof=function"
+  },
+  {
+   "case": "namespace still exports mergeRows",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "namespace still exports planMerge",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "namespace still exports applyMerge",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "instance mergeRows merges a farm row",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "instance mergeRows returns counters",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "instance planMerge returns a plan",
+   "result": "PASS",
+   "extra": "{\"updates\":1,\"localNewer\":0,\"fileOnly\":1,\"otherFarm\":0}"
+  },
+  {
+   "case": "instance applyMerge writes the newer row",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "instance seedCollection works",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "instance seedBaseline works",
+   "result": "PASS",
+   "extra": ""
+  }
+ ]
+}
