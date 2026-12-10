@@ -1,0 +1,67 @@
+{
+ "passed": 12,
+ "failed": 0,
+ "total": 12,
+ "results": [
+  {
+   "case": "first account gets an id from the real uid",
+   "result": "PASS",
+   "extra": "u_uidAAA"
+  },
+  {
+   "case": "first id is not built from undefined",
+   "result": "PASS",
+   "extra": "u_uidAAA"
+  },
+  {
+   "case": "second account creates a second local user",
+   "result": "PASS",
+   "extra": "2"
+  },
+  {
+   "case": "the two accounts have different ids",
+   "result": "PASS",
+   "extra": "u_uidAAA | u_uidBBB"
+  },
+  {
+   "case": "second id is the second real uid",
+   "result": "PASS",
+   "extra": "u_uidBBB"
+  },
+  {
+   "case": "no id contains undefined",
+   "result": "PASS",
+   "extra": "u_uidAAA | u_uidBBB"
+  },
+  {
+   "case": "both accounts stay separate users",
+   "result": "PASS",
+   "extra": "a,b"
+  },
+  {
+   "case": "logging in again does not duplicate the account",
+   "result": "PASS",
+   "extra": "2"
+  },
+  {
+   "case": "logging in again reuses the same id",
+   "result": "PASS",
+   "extra": "u_uidAAA"
+  },
+  {
+   "case": "missing uid falls back to the account email",
+   "result": "PASS",
+   "extra": "u_c@br-mas.local"
+  },
+  {
+   "case": "fallback id has no undefined",
+   "result": "PASS",
+   "extra": "u_c@br-mas.local"
+  },
+  {
+   "case": "fallback id is stable across logins",
+   "result": "PASS",
+   "extra": "u_c@br-mas.local"
+  }
+ ]
+}

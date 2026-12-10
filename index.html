@@ -1998,10 +1998,13 @@ function doLogin(){
   $('#lgErr').textContent='جارٍ التحقق…';
   S2.signIn({username:ident},pass).then(function(r){
    if(!r.ok){$('#lgErr').textContent='بيانات الدخول غير صحيحة';return;}
-   const nu={id:'u_'+r.uid,name:r.email||ident,username:String(ident).trim(),role:r.role,farm:r.farm||null,authEmail:r.email,_ts:Date.now()};
-   DB.users.push(nu);save();
+   const accKey=r.uid||(S2&&S2.uid)||String(r.email||ident).trim().toLowerCase();
+   const nu={id:'u_'+accKey,name:r.email||ident,username:String(ident).trim(),role:r.role,farm:r.farm||null,authEmail:r.email,_ts:Date.now()};
+   const same=DB.users.find(function(x){return x&&x.id===nu.id;});
+   if(same){Object.assign(same,nu);}else{DB.users.push(nu);}
+   save();
    $('#lgErr').textContent='';
-   enterApp(nu,pass);
+   enterApp(same||nu,pass);
   }).catch(function(e){console.warn('login auth',e);$('#lgErr').textContent='بيانات الدخول غير صحيحة';});
   return;
  }

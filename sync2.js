@@ -140,7 +140,7 @@ Sync2.prototype.signIn=function(user,password){
       if(!c.role)return {ok:false,reason:'no-claims',email:email};
       self.role=String(c.role); self.farm=c.farm!=null?String(c.farm):null; self.uid=u.uid;
       self.status='signed-in';
-      return {ok:true,role:self.role,farm:self.farm,email:email};
+      return {ok:true,role:self.role,farm:self.farm,email:email,uid:self.uid};
     });
   }).catch(function(e){return {ok:false,reason:'auth-failed',detail:String(e&&e.message||e)};});
 };
