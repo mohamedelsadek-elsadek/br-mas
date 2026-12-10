@@ -1,0 +1,67 @@
+{
+ "total": 12,
+ "passed": 12,
+ "failed": 0,
+ "cases": [
+  {
+   "case": "baseline seeds rows",
+   "result": "PASS",
+   "extra": "seeded=9"
+  },
+  {
+   "case": "old device pushes nothing after login",
+   "result": "PASS",
+   "extra": "sent=0 calls=0"
+  },
+  {
+   "case": "only the edited row is pushed",
+   "result": "PASS",
+   "extra": "sent=1 keys=daily/d1"
+  },
+  {
+   "case": "pushed row carries the new value",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "local-only row never re-pushed",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "row created after login is pushed",
+   "result": "PASS",
+   "extra": "keys=daily/d10"
+  },
+  {
+   "case": "stale delete marker not pushed",
+   "result": "PASS",
+   "extra": "keys=daily/d1"
+  },
+  {
+   "case": "new delete marker is pushed",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farm role: other farm change not sent",
+   "result": "PASS",
+   "extra": "sent=0"
+  },
+  {
+   "case": "farm role: own farm change sent",
+   "result": "PASS",
+   "extra": "keys=daily/d1"
+  },
+  {
+   "case": "without baseline the old behaviour pushed everything",
+   "result": "PASS",
+   "extra": "sent=9"
+  },
+  {
+   "case": "repeated save with no change stays noop",
+   "result": "PASS",
+   "extra": "calls=0"
+  }
+ ]
+}

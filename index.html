@@ -10326,7 +10326,12 @@ function s2Init(){
 }
 function s2Attach(){
   if(!S2||!S2.role)return;
-  S2.attach({onCollection:s2Merge,onStatus:function(){},onError:function(c,e){console.warn('S2 read',c,e);updateSyncBadge('خطأ قراءة',true);}});
+  S2.attach({onCollection:function(coll,val){
+    s2Merge(coll,val);
+    /* خط الأساس: الصفوف اللي على الجهاز وقت الدخول متتدفعش لوحدها */
+    try{if(S2.seedCollection)S2.seedCollection(coll,DB);}catch(e){console.warn('S2 seed',e);}
+  },onStatus:function(){},onError:function(c,e){console.warn('S2 read',c,e);updateSyncBadge('خطأ قراءة',true);}});
+  try{if(S2.seedBaseline)S2.seedBaseline(DB);}catch(e){console.warn('S2 seedBaseline',e);}
   updateSyncBadge('متزامن ✓');
   if(ME)renderApp();
 }

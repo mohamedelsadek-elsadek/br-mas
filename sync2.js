@@ -180,6 +180,34 @@ Sync2.prototype.detach=function(){
   this.refs.forEach(function(r){try{r.ref.off('value',r.cb);}catch(e){}});
   this.refs=[];this.status='detached';
 };
+/* بعد أول قراءة من السحابة، بنسجّل حالة الجهاز الحالية كخط أساس:
+   أي صف موجود على الجهاز وقت الدخول ميتدفعش تلقائياً — بس اللي بيتغيّر بعد كده.
+   السبب: جهاز فيه داتا قديمة كان بيدفع كل صفوفه في أول حفظ، فبيرجّع صفوف
+   اتشالت من السحابة ويكتب فوق غيرها. */
+Sync2.prototype.seedCollection=function(coll,db){
+  var self=this,n=0;
+  if(!this.canWriteColl(coll))return 0;
+  if(!this.lastPushed[coll])this.lastPushed[coll]={};
+  var rows=(db&&Array.isArray(db[coll]))?db[coll]:[];
+  rows.forEach(function(row){
+    if(!row||row.id==null)return;
+    var id=String(row.id);
+    self.idColl[id]=coll;
+    var w=withFarm(coll,row,db);
+    if(!w||!w.farm)return;
+    if(self.role==='farm'&&w.farm!==self.farm)return;
+    self.lastPushed[coll][id]=JSON.stringify(w.row);
+    n++;
+  });
+  return n;
+};
+Sync2.prototype.seedBaseline=function(db){
+  var self=this,n=0;
+  FARM_SCOPED.concat(['farms','recon','yearlyRef','whItems','whMoves','whCfg']).forEach(function(c){n+=self.seedCollection(c,db);});
+  var del=(db&&db._del)||{};
+  Object.keys(del).forEach(function(id){self.lastDel[id]=del[id];});
+  return n;
+};
 /* build a per-row update from the local database; refuses rather than losing a row */
 Sync2.prototype.buildUpdate=function(db){
   var self=this,paths={},counts={},skipped=[],unattributable=[],refused=false;
