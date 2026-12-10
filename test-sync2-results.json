@@ -95,7 +95,7 @@
   "extra": ""
  },
  {
-  "case": "farm build: unattributable row refuses push",
+  "case": "farm build: unattributable row skipped and reported",
   "result": "PASS",
   "extra": "[{\"coll\":\"daily\",\"id\":\"d9\"}]"
  },

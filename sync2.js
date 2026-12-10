@@ -8,11 +8,15 @@
 })(typeof self!=='undefined'?self:this,function(){
 'use strict';
 var FARM_SCOPED=['cycles','daily','feedMoves','medMoves','birdMoves','sales','workers','wAbsence','medStock','equipment','faults','cleaning','issues','symptomLogs','attendanceLogs','cleaningJobs'];
+var SHARED=['whItems','whMoves','whCfg'];
 var GLOBAL_ROLES=['super','owner','admin','acct'];
 var WRITE_ALL=['super','admin'];
 var READ_ONLY_GLOBAL=['owner','acct'];
 var CRED=['pass','password','passH','salt'];
-var VIA={birdMoves:{via:'cycleId',parent:'cycles'},faults:{via:'equipId',parent:'equipment'},cleaning:{via:'equipId',parent:'equipment'}};
+var VIA={birdMoves:{via:'cycleId',parent:'cycles'},faults:{via:'equipId',parent:'equipment'},cleaning:{via:'equipId',parent:'equipment'},
+         /* medMoves/medStock بيحملوا cycleId بس — من غير السطرين دول كل صفوفهم بتتحسب
+            «مش منسوبة لمزرعة»، والدفعة كلها كانت تترفض محلياً ومفيش حاجة توصل للسحابة. */
+         medMoves:{via:'cycleId',parent:'cycles'},medStock:{via:'cycleId',parent:'cycles'}};
 
 function idx(rows,field){var m={};(rows||[]).forEach(function(r){if(r&&r[field]!=null)m[String(r[field])]=r;});return m;}
 function sanitize(row){
@@ -38,6 +42,9 @@ function withFarm(coll,row,db){
   var o=sanitize(row);
   var f=farmOfRow(coll,row,db);
   if(f&&(o.farmId==null||o.farmId===''))o.farmId=f;
+  /* قاعدة erp2 بترفض أي صف جديد من غير _ts (validate)، والعميل بيعمل صفوف كتير
+     من غير _ts وهو متصل بالسحابة — فبنبصمها هنا عند البناء، مش عند الحفظ المحلي. */
+  if(o&&typeof o==='object'&&o._del==null&&o._ts==null)o._ts=Date.now();
   return {row:o,farm:f};
 }
 function utf8Bytes(str){
@@ -221,15 +228,28 @@ Sync2.prototype.seedBaseline=function(db){
 };
 /* build a per-row update from the local database; refuses rather than losing a row */
 Sync2.prototype.buildUpdate=function(db){
-  var self=this,paths={},counts={},skipped=[],unattributable=[],refused=false;
+  var self=this,paths={},counts={},skipped=[],unattributable=[];
   if(!this.canWrite())return {ok:false,reason:'read-only-role',paths:{},counts:{}};
-  FARM_SCOPED.concat(['farms','recon','yearlyRef','whItems','whMoves','whCfg']).forEach(function(coll){
+  /* مجموعات مشتركة بين كل المزارع (مخزن الشركة): مفيهاش farmId ومش المفروض يبقى فيها */
+  var shared=function(coll){return SHARED.indexOf(coll)>=0;};
+  FARM_SCOPED.concat(['farms','recon','yearlyRef']).concat(SHARED).forEach(function(coll){
     if(!self.canWriteColl(coll))return;
     var rows=Array.isArray(db[coll])?db[coll]:[];
     rows.forEach(function(row){
       if(!row||row.id==null)return;
       var id=String(row.id);
       self.idColl[id]=coll;
+      if(shared(coll)){
+        /* صف مشترك: بيتكتب زي ما هو + _ts، من غير أي شرط مزرعة */
+        var so=sanitize(row);
+        if(so._del==null&&so._ts==null)so._ts=Date.now();
+        var ssig=JSON.stringify(so);
+        var sprev=self.lastPushed[coll]&&self.lastPushed[coll][id];
+        if(sprev===ssig)return;
+        paths[coll+'/'+id]=so;
+        counts[coll]=(counts[coll]||0)+1;
+        return;
+      }
       var w=withFarm(coll,row,db);
       if(!w.farm){unattributable.push({coll:coll,id:id});return;}
       if(self.role==='farm'&&w.farm!==self.farm){skipped.push({coll:coll,id:id,farm:w.farm});return;}
@@ -247,11 +267,13 @@ Sync2.prototype.buildUpdate=function(db){
     var coll=self.idColl[id];
     if(!coll)return;
     if(!self.canWriteColl(coll))return;
-    paths[coll+'/'+id]={id:id,_del:del[id]};
+    /* _ts مع الشاهد: قاعدة whItems بتشترط id+_ts حتى في الحذف */
+    paths[coll+'/'+id]={id:id,_del:del[id],_ts:del[id]};
     counts[coll]=(counts[coll]||0)+1;
   });
-  if(unattributable.length)refused=true;
-  return {ok:!refused,reason:refused?'unattributable-rows':null,paths:paths,counts:counts,skipped:skipped,unattributable:unattributable};
+  /* صف واحد مش منسوب لمزرعة مايقفلش الدفعة كلها: بيتخطّى وبيتبلّغ عنه،
+     والصف نفسه بيفضل على الجهاز. زمان كان بيترفض الرفع كله ومحدش بيعرف ليه. */
+  return {ok:true,reason:null,paths:paths,counts:counts,skipped:skipped,unattributable:unattributable};
 };
 Sync2.prototype.commit=function(db){
   var self=this;

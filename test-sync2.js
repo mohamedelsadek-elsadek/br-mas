@@ -71,7 +71,8 @@ const db0=()=>({farms:[{id:'f1',name:'أ'},{id:'f2',name:'ب'}],
  rec('farm build: never writes legacy root',Object.keys(plan.paths).every(k=>!k.startsWith('erp/')));
  const bad=db0();bad.daily.push({id:'d9',dead:1});
  const pb=s.buildUpdate(bad);
- rec('farm build: unattributable row refuses push',!pb.ok&&pb.reason==='unattributable-rows',JSON.stringify(pb.unattributable));
+ /* الصف المش منسوب بيتخطّى وبيتبلّغ عنه، والدفعة بتكمل (زمان كان بيلغي الرفع كله) */
+ rec('farm build: unattributable row skipped and reported',pb.ok===true&&pb.unattributable.length===1&&!pb.paths['daily/d9'],JSON.stringify(pb.unattributable));
  m=mockDb();s=S.create({db:m,auth:mockAuth({role:'acct'})});await s.signIn({username:'acc'},'pw');
  const pa=s.buildUpdate(db0());
  rec('acct: read-only refuses push',!pa.ok&&pa.reason==='read-only-role');

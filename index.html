@@ -10443,13 +10443,24 @@ function s2Push(){
   S2.commit(DB).then(function(r){
     if(!r.ok){
       console.warn('S2 push refused',r);
-      updateSyncBadge('محفوظ على الجهاز · السحابة رفضت',true);
+      updateSyncBadge('محفوظ على الجهاز · رفض محلي ('+(r.reason||'رفض')+')',true);
       if(typeof showSavedLocal==='function')showSavedLocal(r.reason||'رفض');
       return;
     }
-    if(r.noop){updateSyncBadge('متزامن ✓');if(typeof showSaved==='function')showSaved();return;}
-    updateSyncBadge('متزامن ✓');if(typeof showSaved==='function')showSaved();
-  }).catch(function(e){console.warn('S2 push',e);updateSyncBadge('محفوظ على الجهاز · السحابة فشلت',true);});
+    var miss=(r.unattributable&&r.unattributable.length)||0;
+    if(miss){
+      console.warn('S2 push skipped unattributable',r.unattributable);
+      updateSyncBadge('متزامن ✓ · '+miss+' صف قديم بدون مزرعة',true);
+      toast('اترفع '+(r.sent||0)+' صف · '+miss+' صف قديم مش منسوب لمزرعة فضل على الجهاز',1);
+    }else{
+      updateSyncBadge('متزامن ✓');
+    }
+    if(typeof showSaved==='function')showSaved();
+  }).catch(function(e){
+    var m=String((e&&e.message)||e||'').slice(0,60);
+    console.warn('S2 push',e);
+    updateSyncBadge('محفوظ على الجهاز · السحابة رفضت ('+m+')',true);
+  });
 }
 
 try{ if(fbReady()&&window.firebase) fbInit(); }catch(e){console.warn(e);}

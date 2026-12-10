@@ -1,0 +1,82 @@
+{
+ "passed": 15,
+ "failed": 0,
+ "total": 15,
+ "results": [
+  {
+   "case": "الدفعة مش بترفض محلياً لما فيه صف مش منسوب",
+   "result": "PASS",
+   "extra": "ok=true reason=null"
+  },
+  {
+   "case": "الصف المش منسوب اتخطّى واتبلّغ عنه",
+   "result": "PASS",
+   "extra": "[{\"coll\":\"medStock\",\"id\":\"skORPHAN\"}]"
+  },
+  {
+   "case": "صف التقرير اليومي الجديد داخل الدفعة",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "صف التقرير اليومي الجديد عليه _ts",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "صف التقرير اليومي الجديد عليه farmId",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "حركة دواء جديدة (cycleId بس) اتربطت بمزرعتي ودخلت الدفعة",
+   "result": "PASS",
+   "extra": "{\"id\":\"mdNEW\",\"cycleId\":\"clgweym39cf\",\"item\":\"كالسيفورت\",\"qty\":4,\"_ts\":1796943975390,\"farmId\":\"fb47rtq39cf\"}"
+  },
+  {
+   "case": "حركة الدواء الجديدة عليها _ts",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "صفوف medMoves القديمة المتغيرة بس هي اللي بتترفع",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "كل مسار في الدفعة مطابق لشكل validate",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "مفيش صف لمزرعة تانية في الدفعة",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farms مش بتتكتب لدور farm",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "super: الدفعة بتتبني",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "super: الصف المش منسوب لسه بيتبلّغ عنه",
+   "result": "PASS",
+   "extra": "[{\"coll\":\"medStock\",\"id\":\"skORPHAN\"}]"
+  },
+  {
+   "case": "super: صفوف المخزن المشترك بتترفع من غير farmId",
+   "result": "PASS",
+   "extra": "whItems=182"
+  },
+  {
+   "case": "owner: مفيش كتابة",
+   "result": "PASS",
+   "extra": ""
+  }
+ ]
+}

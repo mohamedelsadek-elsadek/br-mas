@@ -1,0 +1,77 @@
+{
+ "passed": 14,
+ "failed": 0,
+ "total": 14,
+ "results": [
+  {
+   "case": "farm: الدفعة اتبنت",
+   "result": "PASS",
+   "extra": "ok=true"
+  },
+  {
+   "case": "farm: مفيش صفوف مش منسوبة",
+   "result": "PASS",
+   "extra": "[]"
+  },
+  {
+   "case": "farm: المخزن المشترك مش داخل الدفعة",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farm: صف التقرير اليومي جاهز بـ_ts",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farm: دفعة الكود بالحرف اتقبلت من القواعد",
+   "result": "PASS",
+   "extra": "allowed"
+  },
+  {
+   "case": "farm: صف التقرير اليومي اتكتب فعلاً في السحابة",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farm: حركة الدواء اتكتبت ومربوطة بمزرعتي",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farm: صف مزرعة تانية اتخطّى عند البناء",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farm: القواعد نفسها بترفض صف مزرعة تانية",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "super: الدفعة فيها المخزن المشترك",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "super: دفعة الكود بالحرف اتقبلت من القواعد",
+   "result": "PASS",
+   "extra": "allowed"
+  },
+  {
+   "case": "super: صف المخزن المشترك اتكتب",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farm: الشاهد اتبنى",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "farm: الشاهد اتقبل من القواعد",
+   "result": "PASS",
+   "extra": "allowed"
+  }
+ ]
+}
