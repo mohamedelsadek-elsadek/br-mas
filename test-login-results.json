@@ -1,0 +1,109 @@
+{
+ "passed": 18,
+ "failed": 0,
+ "total": 18,
+ "results": [
+  {
+   "name": "default DB has no accounts",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "no admin/admin pair left in the file",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "wrong password does not enter",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "wrong password shows an error",
+   "ok": true,
+   "extra": "بيانات الدخول غير صحيحة"
+  },
+  {
+   "name": "wrong password creates no local user",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "auth was actually attempted",
+   "ok": true,
+   "extra": [
+    {
+     "ident": "engineer1",
+     "pass": "wrongpass"
+    },
+    {
+     "ident": "engineer1",
+     "pass": "realpass"
+    }
+   ]
+  },
+  {
+   "name": "real account enters",
+   "ok": true,
+   "extra": {
+    "role": "farm",
+    "farm": "fe88yhb39d0"
+   }
+  },
+  {
+   "name": "role from claims",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "farm from claims",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "one local user created",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "no plaintext password stored",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "auth email recorded",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "sync sign-in runs after entry",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "app screen shown",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "local user is findable next time",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "existing device user still enters",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "existing device user needs no cloud call to enter",
+   "ok": true,
+   "extra": null
+  },
+  {
+   "name": "existing device user password never sent to auth",
+   "ok": true,
+   "extra": null
+  }
+ ]
+}

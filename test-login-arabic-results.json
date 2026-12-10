@@ -1,0 +1,72 @@
+{
+ "passed": 13,
+ "failed": 0,
+ "total": 13,
+ "results": [
+  {
+   "case": "arabic name: auth receives the derived ascii email",
+   "result": "PASS",
+   "extra": "ue1f329d96639e676@br-mas.local"
+  },
+  {
+   "case": "arabic name: engineer enters",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "arabic name: role and farm from claims",
+   "result": "PASS",
+   "extra": "farm,fe88yhb39d0"
+  },
+  {
+   "case": "arabic name: stored username is what he typed",
+   "result": "PASS",
+   "extra": "مهندس تجريبي"
+  },
+  {
+   "case": "extra spaces still reach the same account",
+   "result": "PASS",
+   "extra": "ue1f329d96639e676@br-mas.local"
+  },
+  {
+   "case": "extra spaces still enter",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "second arabic account maps to its own email",
+   "result": "PASS",
+   "extra": "uc0ec569ade77dc2a@br-mas.local"
+  },
+  {
+   "case": "two arabic accounts never share an email",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "english name keeps the plain email",
+   "result": "PASS",
+   "extra": "engineer1@br-mas.local"
+  },
+  {
+   "case": "wrong password: no entry",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "wrong password: clear message",
+   "result": "PASS",
+   "extra": "بيانات الدخول غير صحيحة"
+  },
+  {
+   "case": "a different spelling maps to a different email (documented limit)",
+   "result": "PASS",
+   "extra": "u7a8db75be8a9f7b6@br-mas.local"
+  },
+  {
+   "case": "a different spelling does not enter",
+   "result": "PASS",
+   "extra": ""
+  }
+ ]
+}

@@ -40,12 +40,80 @@ function withFarm(coll,row,db){
   if(f&&(o.farmId==null||o.farmId===''))o.farmId=f;
   return {row:o,farm:f};
 }
+function utf8Bytes(str){
+  if(typeof TextEncoder!=='undefined'){return Array.prototype.slice.call(new TextEncoder().encode(str));}
+  var out=[],s=encodeURIComponent(str);
+  for(var i=0;i<s.length;i++){
+    var c=s.charCodeAt(i);
+    if(c===37){out.push(parseInt(s.substr(i+1,2),16));i+=2;}else{out.push(c);}
+  }
+  return out;
+}
+function rr(v,c){return (v>>>c)|(v<<(32-c));}
+/* sha256 hex — عشان نطلع بريد إنجليزي ثابت من اسم دخول عربي، من غير أي مكتبة */
+function sha256hex(str){
+  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var bytes=utf8Bytes(String(str));
+  var l=bytes.length*8;
+  bytes.push(0x80);
+  while(bytes.length%64!==56)bytes.push(0);
+  var hi=Math.floor(l/4294967296),lo=l>>>0;
+  bytes.push((hi>>>24)&255,(hi>>>16)&255,(hi>>>8)&255,hi&255,(lo>>>24)&255,(lo>>>16)&255,(lo>>>8)&255,lo&255);
+  var w=new Array(64),i,t;
+  for(i=0;i<bytes.length;i+=64){
+    for(t=0;t<16;t++)w[t]=((bytes[i+t*4]<<24)|(bytes[i+t*4+1]<<16)|(bytes[i+t*4+2]<<8)|bytes[i+t*4+3])|0;
+    for(t=16;t<64;t++){
+      var s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3);
+      var s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10);
+      w[t]=(w[t-16]+s0+w[t-7]+s1)|0;
+    }
+    var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(t=0;t<64;t++){
+      var S1=rr(e,6)^rr(e,11)^rr(e,25);
+      var ch=(e&f)^(~e&g);
+      var t1=(h+S1+ch+K[t]+w[t])|0;
+      var S0=rr(a,2)^rr(a,13)^rr(a,22);
+      var maj=(a&b)^(a&c)^(b&c);
+      var t2=(S0+maj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8);}).join('');
+}
+/* توحيد شكل الاسم قبل أي اشتقاق: مسافات، تشكيل، تطويل، وأشكال الحروف العربية */
+function normalizeUserKey(u){
+  var s=String(u==null?'':u);
+  if(s.normalize){try{s=s.normalize('NFKC');}catch(e){}}
+  s=s.replace(/[\u0640]/g,'');
+  s=s.replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g,'');
+  s=s.replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627');
+  s=s.replace(/[\u0649\u064A]/g,'\u064A');
+  s=s.replace(/\u0629/g,'\u0647');
+  s=s.replace(/\u0624/g,'\u0648');
+  s=s.replace(/\u0626/g,'\u064A');
+  s=s.replace(/[\u200B-\u200F\uFEFF]/g,'');
+  s=s.replace(/\s+/g,' ').trim().toLowerCase();
+  return s;
+}
+/* بريد الدخول: إنجليزي زي ما هو، وعربي يطلع منه بصمة ثابتة من الاسم الموحَّد */
 function resolveEmail(user,suffix){
   if(!user)return null;
+  var sfx=suffix||'@br-mas.local';
   if(user.authEmail)return String(user.authEmail).trim().toLowerCase();
-  var u=String(user.username||'').trim().toLowerCase();
+  var u=normalizeUserKey(user.username);
   if(!u)return null;
-  return u+(suffix||'@br-mas.local');
+  if(/^[A-Za-z0-9._%+-]+$/.test(u))return u+sfx;
+  return 'u'+sha256hex(u).slice(0,16)+sfx;
 }
 function Sync2(cfg){
   this.db=cfg.db; this.auth=cfg.auth; this.root=cfg.root||'erp2';
@@ -161,5 +229,5 @@ Sync2.prototype.commit=function(db){
     return {ok:true,sent:keys.length,counts:plan.counts,skipped:plan.skipped};
   }).catch(function(e){return {ok:false,reason:'write-failed',detail:String(e&&e.message||e)};});
 };
-return {create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED};
+return {create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey};
 });

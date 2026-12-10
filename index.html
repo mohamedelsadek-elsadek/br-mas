@@ -601,11 +601,7 @@ const DEFAULT_LABELS={
 function defaultDB(){
  return {
  labels:{...DEFAULT_LABELS},
- users:[
- {id:'u1',name:'المدير العام',username:'admin',pass:'admin',role:'super',farm:null},
- {id:'u2',name:'المالك',username:'owner',pass:'owner',role:'owner',farm:null},
- {id:'u3',name:'المحاسب',username:'acc',pass:'acc',role:'acct',farm:null},
- ],
+ users:[],   // v200: لا حسابات افتراضية — أول دخول بحساب حقيقي من Firebase فقط
  farms:[],
  cycles:[],
  daily:[],
@@ -1958,32 +1954,58 @@ function gsRun(q){
 $('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal();});
 function renderLogin(){
  const opts=DB.users.map(u=>`<option value="${u.id}">${esc(u.name)} — ${roleDef(u.role).name}</option>`).join('');
+ const userField=DB.users.length
+  ? `<select id="lgUser">${opts}</select>`
+  : `<input type="text" id="lgUser" placeholder="البريد الإلكتروني أو اسم المستخدم" autocomplete="username" autocapitalize="none" spellcheck="false">`;
  $('#login').innerHTML=`
  <div class="login-card">
  <div class="logo">🐔</div>
  <h1>نظام إدارة مزارع الدواجن</h1>
  <div class="sub">${esc(L('company'))}</div>
  <label>المستخدم</label>
- <select id="lgUser">${opts}</select>
+ ${userField}
  <label>كلمة المرور</label>
  <input type="password" id="lgPass" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()">
  <button class="btn btn-lg" onclick="doLogin()">دخول</button>
  <div class="login-err" id="lgErr"></div>
  </div>`;
 }
-function doLogin(){
- const id=$('#lgUser').value, pass=$('#lgPass').value;
- const u=DB.users.find(x=>x.id===id);
- // 🔐 v86: المقارنة بالتجزئة — مع دعم مؤقت للنص القديم وتحويله فوراً عند أول دخول
- let ok=false;
- if(u&&u.passH){ok=hashPass(pass,u.salt||'')===u.passH;}
- else if(u&&u.pass!=null){ok=u.pass===pass;if(ok){u.salt=uid('s')+Math.random().toString(36).slice(2,10);u.passH=hashPass(pass,u.salt);delete u.pass;u._ts=Date.now();save();}}
- if(!ok){$('#lgErr').textContent='كلمة المرور غير صحيحة';return;}
+function findLocalUser(ident){
+ const k=String(ident||'').trim().toLowerCase();
+ if(!k)return null;
+ return DB.users.find(x=>String(x.id||'').toLowerCase()===k
+  ||String(x.username||'').toLowerCase()===k
+  ||String(x.authEmail||'').toLowerCase()===k)||null;
+}
+function enterApp(u,pass){
  ME=u; $('#login').style.display='none'; $('#app').style.display='block';
  ensureDeviceName();
  renderApp();
  try{s2SignIn(u,pass);}catch(e){console.warn("s2SignIn",e);}
  setTimeout(()=>{ if(autoCloseSweep())go(CUR); },400);
+}
+function doLogin(){
+ const raw=$('#lgUser').value, pass=$('#lgPass').value;
+ const u=findLocalUser(raw);
+ // 🔐 v86: المقارنة بالتجزئة — مع دعم مؤقت للنص القديم وتحويله فوراً عند أول دخول
+ let ok=false;
+ if(u&&u.passH){ok=hashPass(pass,u.salt||'')===u.passH;}
+ else if(u&&u.pass!=null){ok=u.pass===pass;if(ok){u.salt=uid('s')+Math.random().toString(36).slice(2,10);u.passH=hashPass(pass,u.salt);delete u.pass;u._ts=Date.now();save();}}
+ if(ok){enterApp(u,pass);return;}
+ // v200: مفيش حساب محلي مطابق → نجرّب الحساب الحقيقي على Firebase
+ const ident=u?String(u.username||u.id):String(raw||'').trim();
+ if(SYNC2_ENABLED&&window.Sync2&&S2&&ident&&pass){
+  $('#lgErr').textContent='جارٍ التحقق…';
+  S2.signIn({username:ident},pass).then(function(r){
+   if(!r.ok){$('#lgErr').textContent='بيانات الدخول غير صحيحة';return;}
+   const nu={id:'u_'+r.uid,name:r.email||ident,username:String(ident).trim(),role:r.role,farm:r.farm||null,authEmail:r.email,_ts:Date.now()};
+   DB.users.push(nu);save();
+   $('#lgErr').textContent='';
+   enterApp(nu,pass);
+  }).catch(function(e){console.warn('login auth',e);$('#lgErr').textContent='بيانات الدخول غير صحيحة';});
+  return;
+ }
+ $('#lgErr').textContent='بيانات الدخول غير صحيحة';
 }
 function logout(){ME=null;$('#app').style.display='none';$('#login').style.display='flex';$('#lgPass').value='';$('#lgErr').textContent='';}
 const NAV=[
@@ -10299,13 +10321,18 @@ function s2Init(){
     return true;
   }catch(e){console.error('S2 init',e);updateSyncBadge('خطأ اتصال',true);return false;}
 }
+function s2Attach(){
+  if(!S2||!S2.role)return;
+  S2.attach({onCollection:s2Merge,onStatus:function(){},onError:function(c,e){console.warn('S2 read',c,e);updateSyncBadge('خطأ قراءة',true);}});
+  updateSyncBadge('متزامن ✓');
+  if(ME)renderApp();
+}
 function s2SignIn(user,pass){
   if(!S2||!user)return;
+  if(S2.role){s2Attach();return;}
   S2.signIn(user,pass).then(function(r){
     if(!r.ok){updateSyncBadge('محلي فقط · '+r.reason,true);return;}
-    S2.attach({onCollection:s2Merge,onStatus:function(){},onError:function(c,e){console.warn('S2 read',c,e);updateSyncBadge('خطأ قراءة',true);}});
-    updateSyncBadge('متزامن ✓');
-    if(ME)renderApp();
+    s2Attach();
   }).catch(function(e){console.warn('S2 signIn',e);updateSyncBadge('محلي فقط',true);});
 }
 function s2Merge(coll,val){
