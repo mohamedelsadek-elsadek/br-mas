@@ -275,10 +275,22 @@ Sync2.prototype.buildUpdate=function(db){
      والصف نفسه بيفضل على الجهاز. زمان كان بيترفض الرفع كله ومحدش بيعرف ليه. */
   return {ok:true,reason:null,paths:paths,counts:counts,skipped:skipped,unattributable:unattributable};
 };
+/* تجميع الصفوف اللي مش منسوبة لمزرعة: الإجمالي + عدد لكل مجموعة + عيّنة.
+   الصفوف نفسها بتفضل على الجهاز — بنعرضها بس، ومش بنخمّن مزرعة لحد. */
+Sync2.prototype.unattributableReport=function(list){
+  var byColl={},sample=[];
+  (list||[]).forEach(function(x){
+    if(!x||!x.coll)return;
+    byColl[x.coll]=(byColl[x.coll]||0)+1;
+    if(sample.length<20)sample.push({coll:x.coll,id:x.id});
+  });
+  return {total:(list||[]).length,byColl:byColl,sample:sample};
+};
 Sync2.prototype.commit=function(db){
   var self=this;
   var plan=this.buildUpdate(db);
-  if(!plan.ok)return Promise.resolve({ok:false,reason:plan.reason,unattributable:plan.unattributable});
+  var report=this.unattributableReport(plan.unattributable||[]);
+  if(!plan.ok)return Promise.resolve({ok:false,reason:plan.reason,unattributable:plan.unattributable,report:report});
   var keys=Object.keys(plan.paths);
   if(!keys.length)return Promise.resolve({ok:true,sent:0,noop:true});
   return Promise.resolve(this.db.ref(this.root).update(plan.paths)).then(function(){
@@ -287,7 +299,7 @@ Sync2.prototype.commit=function(db){
       if(plan.paths[k]&&plan.paths[k]._del!=null){self.lastDel[id]=plan.paths[k]._del;}
       else self.lastPushed[coll][id]=JSON.stringify(plan.paths[k]);
     });
-    return {ok:true,sent:keys.length,counts:plan.counts,skipped:plan.skipped};
+    return {ok:true,sent:keys.length,counts:plan.counts,skipped:plan.skipped,unattributable:plan.unattributable,report:report};
   }).catch(function(e){return {ok:false,reason:'write-failed',detail:String(e&&e.message||e)};});
 };
 function mergeRows(db,coll,val){

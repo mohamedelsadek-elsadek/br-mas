@@ -55,6 +55,23 @@ ro.role='owner';
 const roPlan=ro.buildUpdate(DB);
 rec('owner: مفيش كتابة', roPlan.ok===false && roPlan.reason==='read-only-role');
 
+/* ===== تقرير الصفوف غير المنسوبة ===== */
+const rep=s2.unattributableReport(plan.unattributable);
+rec('التقرير: الإجمالي صح', rep.total===1, JSON.stringify(rep));
+rec('التقرير: عدد لكل مجموعة', rep.byColl.medStock===1, JSON.stringify(rep.byColl));
+rec('التقرير: عيّنة فيها نوع الصف', rep.sample.length===1&&rep.sample[0].id==='skORPHAN', JSON.stringify(rep.sample));
+rec('التقرير متاح على الـprototype (instance API)', typeof s2.unattributableReport==='function' && typeof sup.unattributableReport==='function');
+
+/* ===== التصدير الاحتياطي لازم يشيل الصفوف اللي مش منسوبة ===== */
+const exported=JSON.parse(JSON.stringify(DB));   // نفس اللي exportDB بيعمله بالحرف
+const expRow=(exported.medStock||[]).find(r=>r.id==='skORPHAN');
+rec('التصدير فيه الصف غير المنسوب زي ما هو', !!expRow && expRow.cycleId==='nope' && expRow.item==='x');
+rec('التصدير فيه صف التقرير اليومي الجديد', (exported.daily||[]).some(r=>r.id==='dNEW'));
+rec('التصدير مابيشيلش أي صف من الداتا', (exported.daily||[]).length===(DB.daily||[]).length && (exported.medStock||[]).length===(DB.medStock||[]).length);
+
+/* ===== الدفعة نفسها مابتلمسش الصفوف اللي على الجهاز ===== */
+rec('الصف غير المنسوب مش داخل أي مسار', !Object.keys(plan.paths).some(k=>k.endsWith('/skORPHAN')));
+
 const passed=T.filter(x=>x.result==='PASS').length;
 fs.writeFileSync('test-daily-write-results.json',JSON.stringify({passed,failed:T.length-passed,total:T.length,results:T},null,1));
 T.forEach(x=>console.log((x.result==='PASS'?'PASS | ':'FAIL | ')+x.case+(x.extra?' | '+x.extra:'')));

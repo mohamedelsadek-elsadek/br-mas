@@ -1,7 +1,7 @@
 {
- "passed": 15,
+ "passed": 23,
  "failed": 0,
- "total": 15,
+ "total": 23,
  "results": [
   {
    "case": "الدفعة مش بترفض محلياً لما فيه صف مش منسوب",
@@ -31,7 +31,7 @@
   {
    "case": "حركة دواء جديدة (cycleId بس) اتربطت بمزرعتي ودخلت الدفعة",
    "result": "PASS",
-   "extra": "{\"id\":\"mdNEW\",\"cycleId\":\"clgweym39cf\",\"item\":\"كالسيفورت\",\"qty\":4,\"_ts\":1796943975390,\"farmId\":\"fb47rtq39cf\"}"
+   "extra": "{\"id\":\"mdNEW\",\"cycleId\":\"clgweym39cf\",\"item\":\"كالسيفورت\",\"qty\":4,\"_ts\":1796961105359,\"farmId\":\"fb47rtq39cf\"}"
   },
   {
    "case": "حركة الدواء الجديدة عليها _ts",
@@ -75,6 +75,46 @@
   },
   {
    "case": "owner: مفيش كتابة",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "التقرير: الإجمالي صح",
+   "result": "PASS",
+   "extra": "{\"total\":1,\"byColl\":{\"medStock\":1},\"sample\":[{\"coll\":\"medStock\",\"id\":\"skORPHAN\"}]}"
+  },
+  {
+   "case": "التقرير: عدد لكل مجموعة",
+   "result": "PASS",
+   "extra": "{\"medStock\":1}"
+  },
+  {
+   "case": "التقرير: عيّنة فيها نوع الصف",
+   "result": "PASS",
+   "extra": "[{\"coll\":\"medStock\",\"id\":\"skORPHAN\"}]"
+  },
+  {
+   "case": "التقرير متاح على الـprototype (instance API)",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "التصدير فيه الصف غير المنسوب زي ما هو",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "التصدير فيه صف التقرير اليومي الجديد",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "التصدير مابيشيلش أي صف من الداتا",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "الصف غير المنسوب مش داخل أي مسار",
    "result": "PASS",
    "extra": ""
   }
