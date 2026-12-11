@@ -10583,15 +10583,14 @@ function s2Push(){
       console.warn('S2 push partial',r);
       clearTimeout(S2_RETRY_T);
       S2_RETRY_T=setTimeout(function(){try{s2Push();}catch(e){}},45000);
-      updateSyncBadge(failed+' صف اترفض · '+pend+' مستني رفع',true);
+      updateSyncBadge(failed+' صف اترفض — هيعيد المحاولة',true);
       if(typeof showSavedLocal==='function')showSavedLocal(failed+' صف اترفض ('+((r.failed[0]&&r.failed[0].reason)||'رفض')+')');
       return;
     }
     if(waiting){
-      /* أول ثواني بعد الدخول كل المجموعات لسه «مستنية قراءة» — ما نرعبهوش برقم */
-      var _grace=(S2.attachedAt&&(Date.now()-S2.attachedAt)<12000);
-      if(_grace&&!r.sent&&!failed)updateSyncBadge('جارٍ قراءة السحابة…');
-      else updateSyncBadge(pend+' صف مستني رفع',true);
+      /* لسه فيه مجموعة ماجاش لها قراءة من السحابة: «جارٍ القراءة» مش رقم كبير مخيف.
+         الرقم بيظهر بس لما يبقى فيه صفوف فعلية مستنية رفع بعد القراءة. */
+      updateSyncBadge('جارٍ قراءة السحابة…');
       if(typeof showSaved==='function')showSaved();
       return;
     }
