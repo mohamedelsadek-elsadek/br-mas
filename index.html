@@ -10649,7 +10649,10 @@ function s2Push(){
     }else{
       S2.__flushDone=true;clearTimeout(S2_RETRY_T);
       var _pg=s2Progress();
+      var _rdN=0;
+      try{var _rd=JSON.parse(localStorage.getItem('pms_sync_refdel')||'null');_rdN=(_rd&&_rd.items)?_rd.items.length:0;}catch(e){}
       if(_pg.blocked)updateSyncBadge('متزامن ✓ · '+_pg.blocked+' مجموعة مأجلة',true);
+      else if(_rdN)updateSyncBadge('متزامن ✓ · '+_rdN+' حذف مرفوض',true);
       else updateSyncBadge('متزامن ✓');
     }
     if(typeof showSaved==='function')showSaved();
