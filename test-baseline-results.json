@@ -1,12 +1,12 @@
 {
- "total": 12,
- "passed": 12,
+ "total": 15,
+ "passed": 15,
  "failed": 0,
  "cases": [
   {
-   "case": "baseline seeds rows",
+   "case": "baseline seeds rows from the cloud",
    "result": "PASS",
-   "extra": "seeded=9"
+   "extra": "seedBaseline=0"
   },
   {
    "case": "old device pushes nothing after login",
@@ -24,19 +24,34 @@
    "extra": ""
   },
   {
-   "case": "local-only row never re-pushed",
+   "case": "row already on the cloud is not re-pushed",
+   "result": "PASS",
+   "extra": ""
+  },
+  {
+   "case": "local-only row is uploaded after login (v138)",
+   "result": "PASS",
+   "extra": "keys=daily/d9"
+  },
+  {
+   "case": "and not uploaded twice",
    "result": "PASS",
    "extra": ""
   },
   {
    "case": "row created after login is pushed",
    "result": "PASS",
-   "extra": "keys=daily/d10"
+   "extra": "keys=daily/d1,daily/d10"
   },
   {
-   "case": "stale delete marker not pushed",
+   "case": "delete markers the cloud lacks are pushed once",
    "result": "PASS",
-   "extra": "keys=daily/d1"
+   "extra": "keys=daily/d2,daily/d1"
+  },
+  {
+   "case": "and not re-sent afterwards",
+   "result": "PASS",
+   "extra": "sent=0"
   },
   {
    "case": "new delete marker is pushed",
@@ -54,9 +69,9 @@
    "extra": "keys=daily/d1"
   },
   {
-   "case": "without baseline the old behaviour pushed everything",
+   "case": "no cloud read yet: nothing pushed, collections waiting",
    "result": "PASS",
-   "extra": "sent=9"
+   "extra": "sent=0 waiting=22"
   },
   {
    "case": "repeated save with no change stays noop",

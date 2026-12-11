@@ -84,7 +84,7 @@
    "extra": ""
   },
   {
-   "case": "instance seedBaseline works",
+   "case": "instance seedBaseline is a no-op (v138)",
    "result": "PASS",
    "extra": ""
   }

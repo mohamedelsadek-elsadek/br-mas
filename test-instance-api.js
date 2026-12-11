@@ -34,10 +34,10 @@ rec('instance applyMerge writes the newer row',n===1&&DB2.daily[0].dead===2);
 
 /* الوصلة اللي التطبيق بيعتمد عليها في s2Attach */
 const DB3={daily:[{id:'d1',farmId:'f1',dead:1,_ts:10}]};
-const seeded=s.seedCollection('daily',DB3);
+const seeded=s.seedCollection('daily',DB3,{d1:{id:'d1',dead:3,_ts:1}});
 rec('instance seedCollection works',seeded===1&&!!s.lastPushed.daily&&!!s.lastPushed.daily.d1);
-const seededAll=s.seedBaseline(DB3);
-rec('instance seedBaseline works',seededAll>=1);
+/* v138: seedBaseline بقت لا تفعل شيء — خط الأساس بقى من السحابة عن طريق seedCollection */
+rec('instance seedBaseline is a no-op (v138)',s.seedBaseline(DB3)===0);
 
 const pass=T.filter(t=>t.result==='PASS').length;
 const out={total:T.length,passed:pass,failed:T.length-pass,cases:T};

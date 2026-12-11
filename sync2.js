@@ -38,14 +38,21 @@ function farmOfRow(coll,row,db){
   }
   return null;
 }
-function withFarm(coll,row,db){
+function withFarm(coll,row,db,noStamp){
   var o=sanitize(row);
   var f=farmOfRow(coll,row,db);
   if(f&&(o.farmId==null||o.farmId===''))o.farmId=f;
   /* قاعدة erp2 بترفض أي صف جديد من غير _ts (validate)، والعميل بيعمل صفوف كتير
-     من غير _ts وهو متصل بالسحابة — فبنبصمها هنا عند البناء، مش عند الحفظ المحلي. */
-  if(o&&typeof o==='object'&&o._del==null&&o._ts==null)o._ts=Date.now();
+     من غير _ts وهو متصل بالسحابة — فبنبصمها هنا عند البناء، مش عند الحفظ المحلي.
+     noStamp: للمقارنة بس — لازم تكون بصمة ثابتة، فما ينفعش نخترع _ts كل مرة. */
+  if(!noStamp&&o&&typeof o==='object'&&o._del==null&&o._ts==null)o._ts=Date.now();
   return {row:o,farm:f};
+}
+/* بصمة الصف للمقارنة — نفس الشكل اللي بيتبعت، بس من غير اختراع _ts */
+function rowSig(coll,row,db){
+  if(!row)return null;
+  if(SHARED.indexOf(coll)>=0)return JSON.stringify(sanitize(row));
+  return JSON.stringify(withFarm(coll,row,db,true).row);
 }
 function utf8Bytes(str){
   if(typeof TextEncoder!=='undefined'){return Array.prototype.slice.call(new TextEncoder().encode(str));}
@@ -126,7 +133,9 @@ function Sync2(cfg){
   this.db=cfg.db; this.auth=cfg.auth; this.root=cfg.root||'erp2';
   this.emailSuffix=cfg.emailSuffix||'@br-mas.local';
   this.status='idle'; this.role=null; this.farm=null; this.uid=null;
-  this.lastPushed={}; this.lastDel={}; this.refs=[]; this.idColl={};
+  this.lastPushed={}; this.lastDel={}; this.refs=[]; this.idColl={}; this.idFarm={};
+  /* synced[coll]=true يعني وصلت أول قراءة من السحابة للمجموعة دي، وخط أساسها اتسجل منها */
+  this.synced={}; this.lastReport=null; this.onSynced=cfg.onSynced||null;
   this.log=cfg.log||function(){};
 }
 Sync2.prototype.canWrite=function(){return WRITE_ALL.indexOf(this.role)>=0||this.role==='farm';};
@@ -190,7 +199,7 @@ Sync2.prototype.attach=function(h){
     ref.on('value',cb,function(err){if(h.onError)h.onError(p.coll,err);});
     self.refs.push({ref:ref,cb:cb,coll:p.coll,path:p.path||(self.root+'/'+p.coll),query:p.query});
   });
-  this.status='attached';
+  this.status='attached';this.attachedAt=Date.now();
   if(h.onStatus)h.onStatus(this.status);
   return this.refs.length;
 };
@@ -198,42 +207,50 @@ Sync2.prototype.detach=function(){
   this.refs.forEach(function(r){try{r.ref.off('value',r.cb);}catch(e){}});
   this.refs=[];this.status='detached';
 };
-/* بعد أول قراءة من السحابة، بنسجّل حالة الجهاز الحالية كخط أساس:
-   أي صف موجود على الجهاز وقت الدخول ميتدفعش تلقائياً — بس اللي بيتغيّر بعد كده.
-   السبب: جهاز فيه داتا قديمة كان بيدفع كل صفوفه في أول حفظ، فبيرجّع صفوف
-   اتشالت من السحابة ويكتب فوق غيرها. */
-Sync2.prototype.seedCollection=function(coll,db){
+/* خط الأساس بيتسجل من اللي رجّعته السحابة، مش من الداتا المحلية.
+   قبل كده كان بيسجل كل صف على الجهاز «مرفوع»، فأي صف مش موجود على السيرفر
+   (أو نسخته المحلية أحدث) كان بيتطمّن غلط وعمره ما بيتحاول تاني. */
+Sync2.prototype.seedCollection=function(coll,db,serverVal){
   var self=this,n=0;
-  if(!this.canWriteColl(coll))return 0;
   if(!this.lastPushed[coll])this.lastPushed[coll]={};
-  var rows=(db&&Array.isArray(db[coll]))?db[coll]:[];
-  rows.forEach(function(row){
-    if(!row||row.id==null)return;
-    var id=String(row.id);
+  this.synced[coll]=true;
+  var val=(serverVal&&typeof serverVal==='object')?serverVal:{};
+  Object.keys(val).forEach(function(k){
+    var row=val[k];
+    if(!row||typeof row!=='object')return;
+    var id=row.id!=null?String(row.id):String(k);
     self.idColl[id]=coll;
-    var w=withFarm(coll,row,db);
-    if(!w||!w.farm)return;
-    if(self.role==='farm'&&w.farm!==self.farm)return;
-    self.lastPushed[coll][id]=JSON.stringify(w.row);
+    if(row._del!=null){self.lastDel[id]=row._del;return;}
+    var f=farmOfRow(coll,row,db);
+    if(f)self.idFarm[id]=f;
+    self.lastPushed[coll][id]=rowSig(coll,row,db);
     n++;
   });
+  if(this.onSynced)try{this.onSynced(coll,n);}catch(e){}
   return n;
 };
-Sync2.prototype.seedBaseline=function(db){
-  var self=this,n=0;
-  FARM_SCOPED.concat(['farms','recon','yearlyRef','whItems','whMoves','whCfg']).forEach(function(c){n+=self.seedCollection(c,db);});
-  var del=(db&&db._del)||{};
-  Object.keys(del).forEach(function(id){self.lastDel[id]=del[id];});
-  return n;
+/* قراءة مجموعة فشلت: ما نعلقهاش للأبد — نفتحها والفرع هو اللي يقرر */
+Sync2.prototype.markSynced=function(coll){
+  if(!coll)return;this.synced[coll]=true;
+  if(this.onSynced)try{this.onSynced(coll,0);}catch(e){}
 };
+/* قديم: بيسجل الداتا المحلية كأنها مرفوعة — بقى لا يفعل شيء ومش بيتنادى */
+Sync2.prototype.seedBaseline=function(){return 0;};
 /* build a per-row update from the local database; refuses rather than losing a row */
 Sync2.prototype.buildUpdate=function(db){
-  var self=this,paths={},counts={},skipped=[],unattributable=[];
+  var self=this,paths={},counts={},skipped=[],unattributable=[],waiting=[],waitingRows=0;
   if(!this.canWrite())return {ok:false,reason:'read-only-role',paths:{},counts:{}};
   /* مجموعات مشتركة بين كل المزارع (مخزن الشركة): مفيهاش farmId ومش المفروض يبقى فيها */
   var shared=function(coll){return SHARED.indexOf(coll)>=0;};
   FARM_SCOPED.concat(['farms','recon','yearlyRef']).concat(SHARED).forEach(function(coll){
     if(!self.canWriteColl(coll))return;
+    /* لحد ما توصل أول قراءة للمجموعة دي، ما نرفعش فيها حاجة: مش عارفين إيه الموجود
+       على السيرفر، ورفع أعمى معناه نكتب فوق شغل أجهزة تانية. الصفوف تفضل مستنية. */
+    if(!self.synced[coll]){
+      waiting.push(coll);
+      waitingRows+=(Array.isArray(db[coll])?db[coll].length:0);
+      return;
+    }
     var rows=Array.isArray(db[coll])?db[coll]:[];
     rows.forEach(function(row){
       if(!row||row.id==null)return;
@@ -243,7 +260,7 @@ Sync2.prototype.buildUpdate=function(db){
         /* صف مشترك: بيتكتب زي ما هو + _ts، من غير أي شرط مزرعة */
         var so=sanitize(row);
         if(so._del==null&&so._ts==null)so._ts=Date.now();
-        var ssig=JSON.stringify(so);
+        var ssig=rowSig(coll,row,db);
         var sprev=self.lastPushed[coll]&&self.lastPushed[coll][id];
         if(sprev===ssig)return;
         paths[coll+'/'+id]=so;
@@ -254,7 +271,8 @@ Sync2.prototype.buildUpdate=function(db){
       if(!w.farm){unattributable.push({coll:coll,id:id});return;}
       if(self.role==='farm'&&w.farm!==self.farm){skipped.push({coll:coll,id:id,farm:w.farm});return;}
       if(coll==='farms'&&self.role==='farm'&&id!==self.farm){skipped.push({coll:coll,id:id});return;}
-      var sig=JSON.stringify(w.row);
+      self.idFarm[id]=w.farm;
+      var sig=rowSig(coll,row,db);
       var prev=self.lastPushed[coll]&&self.lastPushed[coll][id];
       if(prev===sig)return;
       paths[coll+'/'+id]=w.row;
@@ -267,13 +285,16 @@ Sync2.prototype.buildUpdate=function(db){
     var coll=self.idColl[id];
     if(!coll)return;
     if(!self.canWriteColl(coll))return;
-    /* _ts مع الشاهد: قاعدة whItems بتشترط id+_ts حتى في الحذف */
-    paths[coll+'/'+id]={id:id,_del:del[id],_ts:del[id]};
+    /* _ts مع الشاهد: قاعدة whItems بتشترط id+_ts حتى في الحذف، وبنحط farmId كمان
+       لو عرفناه — عشان مايبقاش الصف الوحيد اللي شكله مختلف في الدفعة */
+    var t={id:id,_del:del[id],_ts:del[id]};
+    if(self.idFarm[id])t.farmId=self.idFarm[id];
+    paths[coll+'/'+id]=t;
     counts[coll]=(counts[coll]||0)+1;
   });
   /* صف واحد مش منسوب لمزرعة مايقفلش الدفعة كلها: بيتخطّى وبيتبلّغ عنه،
      والصف نفسه بيفضل على الجهاز. زمان كان بيترفض الرفع كله ومحدش بيعرف ليه. */
-  return {ok:true,reason:null,paths:paths,counts:counts,skipped:skipped,unattributable:unattributable};
+  return {ok:true,reason:null,paths:paths,counts:counts,skipped:skipped,unattributable:unattributable,waiting:waiting,waitingRows:waitingRows};
 };
 /* تجميع الصفوف اللي مش منسوبة لمزرعة: الإجمالي + عدد لكل مجموعة + عيّنة.
    الصفوف نفسها بتفضل على الجهاز — بنعرضها بس، ومش بنخمّن مزرعة لحد. */
@@ -286,21 +307,65 @@ Sync2.prototype.unattributableReport=function(list){
   });
   return {total:(list||[]).length,byColl:byColl,sample:sample};
 };
+function findRow(db,coll,id){
+  var a=(db&&Array.isArray(db[coll]))?db[coll]:[];
+  for(var i=0;i<a.length;i++){if(a[i]&&String(a[i].id)===String(id))return a[i];}
+  return null;
+}
+var CHUNK=100;   /* أقصى عدد مسارات في الدفعة الواحدة */
 Sync2.prototype.commit=function(db){
   var self=this;
   var plan=this.buildUpdate(db);
   var report=this.unattributableReport(plan.unattributable||[]);
-  if(!plan.ok)return Promise.resolve({ok:false,reason:plan.reason,unattributable:plan.unattributable,report:report});
+  var base={unattributable:plan.unattributable,report:report,waiting:plan.waiting||[],waitingRows:plan.waitingRows||0,
+            counts:plan.counts,skipped:plan.skipped};
+  if(!plan.ok)return Promise.resolve({ok:false,reason:plan.reason,report:report,failed:[],sent:0,waiting:plan.waiting||[],waitingRows:plan.waitingRows||0,pending:plan.waitingRows||0});
   var keys=Object.keys(plan.paths);
-  if(!keys.length)return Promise.resolve({ok:true,sent:0,noop:true});
-  return Promise.resolve(this.db.ref(this.root).update(plan.paths)).then(function(){
-    keys.forEach(function(k){var parts=k.split('/');var coll=parts[0],id=parts.slice(1).join('/');
+  if(!keys.length){
+    var r0=Object.assign({ok:true,sent:0,noop:true,failed:[],pending:base.waitingRows},base);
+    this.lastReport=r0;return Promise.resolve(r0);
+  }
+  /* تقسيم الدفعة: مجموعة-مجموعة، وبحد أقصى CHUNK مسار في الدفعة.
+     صف واحد مرفوض مايقفلش الباقي، وبنقسّم لنعزل الصف المسؤول. */
+  var groups={};
+  keys.forEach(function(k){var c=k.split('/')[0];(groups[c]=groups[c]||[]).push(k);});
+  var queue=[];
+  Object.keys(groups).forEach(function(c){
+    var arr=groups[c];
+    for(var i=0;i<arr.length;i+=CHUNK)queue.push(arr.slice(i,i+CHUNK));
+  });
+  var sent=0,failed=[];
+  function markDone(chunk){
+    chunk.forEach(function(k){
+      var parts=k.split('/'),coll=parts[0],id=parts.slice(1).join('/');
       if(!self.lastPushed[coll])self.lastPushed[coll]={};
-      if(plan.paths[k]&&plan.paths[k]._del!=null){self.lastDel[id]=plan.paths[k]._del;}
-      else self.lastPushed[coll][id]=JSON.stringify(plan.paths[k]);
+      var v=plan.paths[k];
+      if(v&&v._del!=null){self.lastDel[id]=v._del;return;}
+      var local=findRow(db,coll,id);
+      self.lastPushed[coll][id]=local?rowSig(coll,local,db):JSON.stringify(v);
     });
-    return {ok:true,sent:keys.length,counts:plan.counts,skipped:plan.skipped,unattributable:plan.unattributable,report:report};
-  }).catch(function(e){return {ok:false,reason:'write-failed',detail:String(e&&e.message||e)};});
+    sent+=chunk.length;
+  }
+  function sendChunk(chunk){
+    var paths={};chunk.forEach(function(k){paths[k]=plan.paths[k];});
+    return Promise.resolve().then(function(){return self.db.ref(self.root).update(paths);}).then(function(){
+      markDone(chunk);
+    }).catch(function(e){
+      if(chunk.length>1){
+        var mid=Math.ceil(chunk.length/2);
+        return sendChunk(chunk.slice(0,mid)).then(function(){return sendChunk(chunk.slice(mid));});
+      }
+      failed.push({path:chunk[0],reason:String((e&&e.message)||e||'رفض').slice(0,120)});
+    });
+  }
+  return queue.reduce(function(p,chunk){
+    return p.then(function(){return sendChunk(chunk);});
+  },Promise.resolve()).then(function(){
+    var res=Object.assign({ok:failed.length===0,sent:sent,failed:failed,
+      pending:failed.length+base.waitingRows},base);
+    self.lastReport=res;
+    return res;
+  });
 };
 function mergeRows(db,coll,val){
   var out={changed:false,added:0,updated:0,removed:0};
@@ -407,5 +472,6 @@ Sync2.prototype.mergeRows=mergeRows;
 Sync2.prototype.planMerge=planMerge;
 Sync2.prototype.applyMerge=applyMerge;
 Sync2.prototype.parseRoster=parseRoster;
-return {create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS,parseRoster:parseRoster};
+return {BUILD:'138',create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS,parseRoster:parseRoster};
 });
+

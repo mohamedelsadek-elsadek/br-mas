@@ -1,6 +1,15 @@
 /* test-merge.js — استيراد ودمج: دمج بالـ id، الأحدث _ts يكسب، مفيش حذف،
    وصفوف الملف اللي مش في السحابة بتتعرض ومبتتكتبش. */
 const S=require('./sync2.js');
+/* v138: خط الأساس من السحابة — هنا السحابة فيها نفس صفوف الجهاز */
+function cloudSeed(s,db){
+  ['farms','cycles','daily','feedMoves','medMoves','birdMoves','sales','workers','wAbsence','medStock',
+   'equipment','faults','cleaning','issues','symptomLogs','attendanceLogs','cleaningJobs','recon','yearlyRef',
+   'whItems','whMoves','whCfg'].forEach(c=>{
+    const v={};(db[c]||[]).forEach(r=>{if(r&&r.id!=null)v[r.id]=JSON.parse(JSON.stringify(r));});
+    s.seedCollection(c,db,v);
+  });
+}
 const T=[];const rec=(n,ok,x)=>T.push({case:n,result:ok?'PASS':'FAIL',extra:x||''});
 function mockDb(){const calls=[];
   function ref(path){return {path,on(){},off(){},update(obj){calls.push({path,obj});return Promise.resolve();}};}
@@ -52,7 +61,7 @@ const file=()=>({
  /* التكامل: بعد خط الأساس، الدمج بيدفع الصفوف الأحدث بس */
  const m=mockDb(),s=S.create({db:m,auth:mockAuth({role:'super'})});
  await s.signIn({username:'admin'},'pw');
- s.seedBaseline(db());
+ cloudSeed(s,db());
  const before=await s.commit(db());
  rec('baseline: nothing pushed before the merge',before.noop===true&&m.calls.length===0);
  const DB3=db();S.applyMerge(DB3,file(),plan);

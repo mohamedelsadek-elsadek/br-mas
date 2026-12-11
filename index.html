@@ -440,7 +440,8 @@ html.scroll-lock,html.scroll-lock body{overflow:hidden!important;overscroll-beha
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
-<script src="sync2.js?v=137"></script>
+<!-- ?v لازم يتغير مع APP_VERSION — sw.js بيعمل cache-first للأصول -->
+<script src="sync2.js?v=138"></script>
 <link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjogIkJyLW1hcyDigJQg2YXYstin2LHYuSDYp9mE2K/ZiNin2KzZhiIsICJzaG9ydF9uYW1lIjogIkJyLW1hcyIsICJkZXNjcmlwdGlvbiI6ICLZhti42KfZhSDYpdiv2KfYsdipINmF2LLYp9ix2Lkg2KfZhNiv2YjYp9is2YYiLCAic3RhcnRfdXJsIjogIi4iLCAic2NvcGUiOiAiLiIsICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLCAib3JpZW50YXRpb24iOiAicG9ydHJhaXQiLCAiYmFja2dyb3VuZF9jb2xvciI6ICIjMGQwYjFmIiwgInRoZW1lX2NvbG9yIjogIiM2MzViZmYiLCAiZGlyIjogInJ0bCIsICJsYW5nIjogImFyIiwgImljb25zIjogW3sic3JjIjogImRhdGE6aW1hZ2Uvc3ZnK3htbDtiYXNlNjQsUEhOMlp5QjRiV3h1Y3owaWFIUjBjRG92TDNkM2R5NTNNeTV2Y21jdk1qQXdNQzl6ZG1jaUlIZHBaSFJvUFNJMU1USWlJR2hsYVdkb2REMGlOVEV5SWlCMmFXVjNRbTk0UFNJd0lEQWdOVEV5SURVeE1pSStDanhrWldaelBqeHNhVzVsWVhKSGNtRmthV1Z1ZENCcFpEMGlZbWNpSUhneFBTSXdJaUI1TVQwaU1DSWdlREk5SWpFaUlIa3lQU0l4SWo0S1BITjBiM0FnYjJabWMyVjBQU0l3SWlCemRHOXdMV052Ykc5eVBTSWpOak0xWW1abUlpOCtQSE4wYjNBZ2IyWm1jMlYwUFNJd0xqVTFJaUJ6ZEc5d0xXTnZiRzl5UFNJak9HSTROV1ptSWk4K1BITjBiM0FnYjJabWMyVjBQU0l4SWlCemRHOXdMV052Ykc5eVBTSWpZVGcxTldZM0lpOCtDand2YkdsdVpXRnlSM0poWkdsbGJuUStQQzlrWldaelBnbzhjbVZqZENCM2FXUjBhRDBpTlRFeUlpQm9aV2xuYUhROUlqVXhNaUlnY25nOUlqRXhNaUlnWm1sc2JEMGlkWEpzS0NOaVp5a2lMejRLUENFdExTRFlyTml6MllVZzJLZlpoTm1CMkxIWXJ0aXBJQzB0UGdvOFpXeHNhWEJ6WlNCamVEMGlNalV3SWlCamVUMGlNekl3SWlCeWVEMGlNVEl3SWlCeWVUMGlNVEV3SWlCbWFXeHNQU0lqWm1abVptWm1JaTgrQ2p3aExTMGcyS2ZaaE5peDJLUFlzeUF0TFQ0S1BHTnBjbU5zWlNCamVEMGlNekl3SWlCamVUMGlNakUxSWlCeVBTSTNPQ0lnWm1sc2JEMGlJMlptWm1abVppSXZQZ284SVMwdElOaW4yWVRZdWRpeDJZRWdMUzArQ2p4d1lYUm9JR1E5SWswek1EQWdNVFV3SUhFeE1pQXRNelFnTXpBZ0xURXdJSEV4TkNBdE16QWdNekFnTFRRZ2NURTRJQzB5TkNBeU9DQTRJSEUySURJMklDMHlNQ0F6TkNCNklpQm1hV3hzUFNJalptSTFZVFptSWk4K0Nqd2hMUzBnMktmWmhObUYyWWJaZ3RpbjJMRWdMUzArQ2p4d1lYUm9JR1E5SWswek9USWdNakV3SUd3ME5pQXhOQ0JzTFRRMElESXlJSG9pSUdacGJHdzlJaU5tTldFMk1qTWlMejRLUENFdExTRFlwOW1FMllUWXV0aXZJQzB0UGdvOGNHRjBhQ0JrUFNKTk16WXdJREkxTUNCeE1UQWdNekFnTFRFd0lEUXdJSEV0TWpJZ0xUWWdMVEUySUMwek5DQjZJaUJtYVd4c1BTSWpabUkxWVRabUlpOCtDandoTFMwZzJLZlpoTmk1MllyWmhpQXRMVDRLUEdOcGNtTnNaU0JqZUQwaU16TTRJaUJqZVQwaU1qQXdJaUJ5UFNJeE15SWdabWxzYkQwaUl6RmhNV015WlNJdlBnbzhZMmx5WTJ4bElHTjRQU0l6TkRNaUlHTjVQU0l4T1RZaUlISTlJalFpSUdacGJHdzlJaU5tWm1ZaUx6NEtQQ0V0TFNEWXA5bUUyS3paaHRpbjJLMGdMUzArQ2p4d1lYUm9JR1E5SWsweU1UQWdNekF3SUhFM01DQXRNekFnTVRJd0lERXdJSEV0TkRBZ056QWdMVEV5TUNBME1DQjZJaUJtYVd4c1BTSWpaV1ZtTUdabUlpOCtDandoTFMwZzJLZlpoTml3MllyWmhDQXRMVDRLUEhCaGRHZ2daRDBpVFRFek1DQXlOekFnY1MwMU1DQXRNekFnTFRjd0lDMDNNQ0J4TkRRZ05pQTNNQ0F6TUNCNklpQm1hV3hzUFNJalpXVm1NR1ptSWk4K0NqeHdZWFJvSUdROUlrMHhNakFnTXpBd0lIRXROVFlnTFRFd0lDMDROQ0F0TkRRZ2NUUTJJQzAySURnMElERXlJSG9pSUdacGJHdzlJaU5tWm1abVptWWlMejRLUENFdExTRFlwOW1FMktQWXNkaXMyWVFnTFMwK0NqeHdZWFJvSUdROUlrMHlNVEFnTkRJMUlHd3dJRE00SUUweE9UWWdORFl6SUd3eU9DQXdJRTB4T1RZZ05EWXpJR3d0TVRRZ01UUWdUVEl5TkNBME5qTWdiREUwSURFMElpQnpkSEp2YTJVOUlpTm1OV0UyTWpNaUlITjBjbTlyWlMxM2FXUjBhRDBpT1NJZ2MzUnliMnRsTFd4cGJtVmpZWEE5SW5KdmRXNWtJaUJtYVd4c1BTSnViMjVsSWk4K0NqeHdZWFJvSUdROUlrMHlPRFVnTkRJMUlHd3dJRE00SUUweU56RWdORFl6SUd3eU9DQXdJRTB5TnpFZ05EWXpJR3d0TVRRZ01UUWdUVEk1T1NBME5qTWdiREUwSURFMElpQnpkSEp2YTJVOUlpTm1OV0UyTWpNaUlITjBjbTlyWlMxM2FXUjBhRDBpT1NJZ2MzUnliMnRsTFd4cGJtVmpZWEE5SW5KdmRXNWtJaUJtYVd4c1BTSnViMjVsSWk4K0Nqd3ZjM1puUGdvPSIsICJzaXplcyI6ICI1MTJ4NTEyIiwgInR5cGUiOiAiaW1hZ2Uvc3ZnK3htbCIsICJwdXJwb3NlIjogImFueSBtYXNrYWJsZSJ9LCB7InNyYyI6ICJkYXRhOmltYWdlL3N2Zyt4bWw7YmFzZTY0LFBITjJaeUI0Yld4dWN6MGlhSFIwY0RvdkwzZDNkeTUzTXk1dmNtY3ZNakF3TUM5emRtY2lJSGRwWkhSb1BTSTFNVElpSUdobGFXZG9kRDBpTlRFeUlpQjJhV1YzUW05NFBTSXdJREFnTlRFeUlEVXhNaUkrQ2p4a1pXWnpQanhzYVc1bFlYSkhjbUZrYVdWdWRDQnBaRDBpWW1jaUlIZ3hQU0l3SWlCNU1UMGlNQ0lnZURJOUlqRWlJSGt5UFNJeElqNEtQSE4wYjNBZ2IyWm1jMlYwUFNJd0lpQnpkRzl3TFdOdmJHOXlQU0lqTmpNMVltWm1JaTgrUEhOMGIzQWdiMlptYzJWMFBTSXdMalUxSWlCemRHOXdMV052Ykc5eVBTSWpPR0k0TldabUlpOCtQSE4wYjNBZ2IyWm1jMlYwUFNJeElpQnpkRzl3TFdOdmJHOXlQU0lqWVRnMU5XWTNJaTgrQ2p3dmJHbHVaV0Z5UjNKaFpHbGxiblErUEM5a1pXWnpQZ284Y21WamRDQjNhV1IwYUQwaU5URXlJaUJvWldsbmFIUTlJalV4TWlJZ2NuZzlJakV4TWlJZ1ptbHNiRDBpZFhKc0tDTmlaeWtpTHo0S1BDRXRMU0RZck5pejJZVWcyS2ZaaE5tQjJMSFlydGlwSUMwdFBnbzhaV3hzYVhCelpTQmplRDBpTWpVd0lpQmplVDBpTXpJd0lpQnllRDBpTVRJd0lpQnllVDBpTVRFd0lpQm1hV3hzUFNJalptWm1abVptSWk4K0Nqd2hMUzBnMktmWmhOaXgyS1BZc3lBdExUNEtQR05wY21Oc1pTQmplRDBpTXpJd0lpQmplVDBpTWpFMUlpQnlQU0kzT0NJZ1ptbHNiRDBpSTJabVptWm1aaUl2UGdvOElTMHRJTmluMllUWXVkaXgyWUVnTFMwK0NqeHdZWFJvSUdROUlrMHpNREFnTVRVd0lIRXhNaUF0TXpRZ016QWdMVEV3SUhFeE5DQXRNekFnTXpBZ0xUUWdjVEU0SUMweU5DQXlPQ0E0SUhFMklESTJJQzB5TUNBek5DQjZJaUJtYVd4c1BTSWpabUkxWVRabUlpOCtDandoTFMwZzJLZlpoTm1GMlliWmd0aW4yTEVnTFMwK0NqeHdZWFJvSUdROUlrMHpPVElnTWpFd0lHdzBOaUF4TkNCc0xUUTBJREl5SUhvaUlHWnBiR3c5SWlObU5XRTJNak1pTHo0S1BDRXRMU0RZcDltRTJZVFl1dGl2SUMwdFBnbzhjR0YwYUNCa1BTSk5Nell3SURJMU1DQnhNVEFnTXpBZ0xURXdJRFF3SUhFdE1qSWdMVFlnTFRFMklDMHpOQ0I2SWlCbWFXeHNQU0lqWm1JMVlUWm1JaTgrQ2p3aExTMGcyS2ZaaE5pNTJZclpoaUF0TFQ0S1BHTnBjbU5zWlNCamVEMGlNek00SWlCamVUMGlNakF3SWlCeVBTSXhNeUlnWm1sc2JEMGlJekZoTVdNeVpTSXZQZ284WTJseVkyeGxJR040UFNJek5ETWlJR041UFNJeE9UWWlJSEk5SWpRaUlHWnBiR3c5SWlObVptWWlMejRLUENFdExTRFlwOW1FMkt6Wmh0aW4ySzBnTFMwK0NqeHdZWFJvSUdROUlrMHlNVEFnTXpBd0lIRTNNQ0F0TXpBZ01USXdJREV3SUhFdE5EQWdOekFnTFRFeU1DQTBNQ0I2SWlCbWFXeHNQU0lqWldWbU1HWm1JaTgrQ2p3aExTMGcyS2ZaaE5pdzJZclpoQ0F0TFQ0S1BIQmhkR2dnWkQwaVRURXpNQ0F5TnpBZ2NTMDFNQ0F0TXpBZ0xUY3dJQzAzTUNCeE5EUWdOaUEzTUNBek1DQjZJaUJtYVd4c1BTSWpaV1ZtTUdabUlpOCtDanh3WVhSb0lHUTlJazB4TWpBZ016QXdJSEV0TlRZZ0xURXdJQzA0TkNBdE5EUWdjVFEySUMwMklEZzBJREV5SUhvaUlHWnBiR3c5SWlObVptWm1abVlpTHo0S1BDRXRMU0RZcDltRTJLUFlzZGlzMllRZ0xTMCtDanh3WVhSb0lHUTlJazB5TVRBZ05ESTFJR3d3SURNNElFMHhPVFlnTkRZeklHd3lPQ0F3SUUweE9UWWdORFl6SUd3dE1UUWdNVFFnVFRJeU5DQTBOak1nYkRFMElERTBJaUJ6ZEhKdmEyVTlJaU5tTldFMk1qTWlJSE4wY205clpTMTNhV1IwYUQwaU9TSWdjM1J5YjJ0bExXeHBibVZqWVhBOUluSnZkVzVrSWlCbWFXeHNQU0p1YjI1bElpOCtDanh3WVhSb0lHUTlJazB5T0RVZ05ESTFJR3d3SURNNElFMHlOekVnTkRZeklHd3lPQ0F3SUUweU56RWdORFl6SUd3dE1UUWdNVFFnVFRJNU9TQTBOak1nYkRFMElERTBJaUJ6ZEhKdmEyVTlJaU5tTldFMk1qTWlJSE4wY205clpTMTNhV1IwYUQwaU9TSWdjM1J5YjJ0bExXeHBibVZqWVhBOUluSnZkVzVrSWlCbWFXeHNQU0p1YjI1bElpOCtDand2YzNablBnbz0iLCAic2l6ZXMiOiAiMTkyeDE5MiIsICJ0eXBlIjogImltYWdlL3N2Zyt4bWwiLCAicHVycG9zZSI6ICJhbnkgbWFza2FibGUifV19">
 <meta name="theme-color" content="#0b1f3d">
 <meta name="mobile-web-app-capable" content="yes">
@@ -478,7 +479,7 @@ th,thead th{background:#1f7a57!important;color:#fff!important}
 <div class="toast" id="toast"></div>
 <script>
 const ROSS308=[{"d": 1, "w": 62, "g": 18, "fd": 12, "fc": 12, "fcr": 0.196, "ph": "البادئ"}, {"d": 2, "w": 81, "g": 19, "fd": 16, "fc": 28, "fcr": 0.352, "ph": "البادئ"}, {"d": 3, "w": 102, "g": 21, "fd": 20, "fc": 48, "fcr": 0.476, "ph": "البادئ"}, {"d": 4, "w": 125, "g": 23, "fd": 24, "fc": 72, "fcr": 0.577, "ph": "البادئ"}, {"d": 5, "w": 151, "g": 26, "fd": 27, "fc": 100, "fcr": 0.658, "ph": "البادئ"}, {"d": 6, "w": 181, "g": 29, "fd": 31, "fc": 131, "fcr": 0.724, "ph": "البادئ"}, {"d": 7, "w": 213, "g": 32, "fd": 35, "fc": 166, "fcr": 0.78, "ph": "البادئ"}, {"d": 8, "w": 249, "g": 36, "fd": 39, "fc": 206, "fcr": 0.826, "ph": "البادئ"}, {"d": 9, "w": 288, "g": 39, "fd": 44, "fc": 249, "fcr": 0.865, "ph": "البادئ"}, {"d": 10, "w": 330, "g": 42, "fd": 48, "fc": 297, "fcr": 0.9, "ph": "البادئ"}, {"d": 11, "w": 376, "g": 46, "fd": 52, "fc": 349, "fcr": 0.93, "ph": "النامي"}, {"d": 12, "w": 425, "g": 49, "fd": 57, "fc": 406, "fcr": 0.957, "ph": "النامي"}, {"d": 13, "w": 477, "g": 52, "fd": 62, "fc": 468, "fcr": 0.982, "ph": "النامي"}, {"d": 14, "w": 533, "g": 56, "fd": 67, "fc": 535, "fcr": 1.005, "ph": "النامي"}, {"d": 15, "w": 592, "g": 59, "fd": 72, "fc": 608, "fcr": 1.026, "ph": "النامي"}, {"d": 16, "w": 655, "g": 62, "fd": 77, "fc": 685, "fcr": 1.047, "ph": "النامي"}, {"d": 17, "w": 720, "g": 66, "fd": 83, "fc": 768, "fcr": 1.066, "ph": "النامي"}, {"d": 18, "w": 789, "g": 69, "fd": 88, "fc": 856, "fcr": 1.086, "ph": "النامي"}, {"d": 19, "w": 860, "g": 72, "fd": 94, "fc": 950, "fcr": 1.105, "ph": "النامي"}, {"d": 20, "w": 935, "g": 74, "fd": 100, "fc": 1050, "fcr": 1.123, "ph": "النامي"}, {"d": 21, "w": 1012, "g": 77, "fd": 105, "fc": 1155, "fcr": 1.142, "ph": "النامي"}, {"d": 22, "w": 1092, "g": 80, "fd": 111, "fc": 1266, "fcr": 1.16, "ph": "النامي"}, {"d": 23, "w": 1174, "g": 82, "fd": 117, "fc": 1383, "fcr": 1.178, "ph": "النامي"}, {"d": 24, "w": 1258, "g": 85, "fd": 122, "fc": 1505, "fcr": 1.196, "ph": "النامي"}, {"d": 25, "w": 1345, "g": 87, "fd": 128, "fc": 1633, "fcr": 1.214, "ph": "الناهي"}, {"d": 26, "w": 1434, "g": 89, "fd": 134, "fc": 1767, "fcr": 1.233, "ph": "الناهي"}, {"d": 27, "w": 1524, "g": 91, "fd": 139, "fc": 1907, "fcr": 1.251, "ph": "الناهي"}, {"d": 28, "w": 1616, "g": 92, "fd": 145, "fc": 2051, "fcr": 1.269, "ph": "الناهي"}, {"d": 29, "w": 1710, "g": 94, "fd": 150, "fc": 2202, "fcr": 1.288, "ph": "الناهي"}, {"d": 30, "w": 1805, "g": 95, "fd": 156, "fc": 2357, "fcr": 1.306, "ph": "الناهي"}, {"d": 31, "w": 1901, "g": 96, "fd": 161, "fc": 2518, "fcr": 1.325, "ph": "الناهي"}, {"d": 32, "w": 1999, "g": 97, "fd": 166, "fc": 2684, "fcr": 1.343, "ph": "الناهي"}, {"d": 33, "w": 2097, "g": 98, "fd": 171, "fc": 2855, "fcr": 1.362, "ph": "الناهي"}, {"d": 34, "w": 2196, "g": 99, "fd": 176, "fc": 3031, "fcr": 1.381, "ph": "الناهي"}, {"d": 35, "w": 2296, "g": 100, "fd": 180, "fc": 3211, "fcr": 1.399, "ph": "الناهي"}, {"d": 36, "w": 2396, "g": 100, "fd": 185, "fc": 3396, "fcr": 1.418, "ph": "الناهي"}, {"d": 37, "w": 2496, "g": 100, "fd": 189, "fc": 3584, "fcr": 1.437, "ph": "الناهي"}, {"d": 38, "w": 2597, "g": 101, "fd": 193, "fc": 3777, "fcr": 1.456, "ph": "الناهي"}, {"d": 39, "w": 2697, "g": 101, "fd": 197, "fc": 3974, "fcr": 1.474, "ph": "الناهي"}, {"d": 40, "w": 2798, "g": 100, "fd": 201, "fc": 4175, "fcr": 1.493, "ph": "الناهي"}, {"d": 41, "w": 2898, "g": 100, "fd": 204, "fc": 4379, "fcr": 1.512, "ph": "الناهي"}, {"d": 42, "w": 2998, "g": 100, "fd": 207, "fc": 4586, "fcr": 1.531, "ph": "الناهي"}, {"d": 43, "w": 3097, "g": 100, "fd": 211, "fc": 4797, "fcr": 1.55, "ph": "الناهي"}, {"d": 44, "w": 3197, "g": 99, "fd": 213, "fc": 5010, "fcr": 1.569, "ph": "الناهي"}, {"d": 45, "w": 3295, "g": 98, "fd": 216, "fc": 5226, "fcr": 1.587, "ph": "الناهي"}, {"d": 46, "w": 3393, "g": 98, "fd": 219, "fc": 5445, "fcr": 1.606, "ph": "الناهي"}, {"d": 47, "w": 3490, "g": 97, "fd": 221, "fc": 5666, "fcr": 1.625, "ph": "الناهي"}, {"d": 48, "w": 3586, "g": 96, "fd": 223, "fc": 5890, "fcr": 1.644, "ph": "الناهي"}, {"d": 49, "w": 3681, "g": 95, "fd": 225, "fc": 6115, "fcr": 1.663, "ph": "الناهي"}, {"d": 50, "w": 3776, "g": 94, "fd": 227, "fc": 6342, "fcr": 1.681, "ph": "الناهي"}, {"d": 51, "w": 3869, "g": 93, "fd": 229, "fc": 6571, "fcr": 1.7, "ph": "الناهي"}, {"d": 52, "w": 3961, "g": 92, "fd": 230, "fc": 6801, "fcr": 1.719, "ph": "الناهي"}, {"d": 53, "w": 4052, "g": 91, "fd": 231, "fc": 7032, "fcr": 1.738, "ph": "الناهي"}, {"d": 54, "w": 4142, "g": 90, "fd": 233, "fc": 7265, "fcr": 1.756, "ph": "الناهي"}, {"d": 55, "w": 4230, "g": 89, "fd": 233, "fc": 7498, "fcr": 1.775, "ph": "الناهي"}, {"d": 56, "w": 4318, "g": 87, "fd": 234, "fc": 7733, "fcr": 1.793, "ph": "الناهي"}];
-const APP_VERSION='137';
+const APP_VERSION='138';
 const BUILD_DATE='2026-12-11';
 // ⚡ وضع الأداء: الأندرويد بيعاني من backdrop-filter والأنيميشن الثقيل — نلغيهم تلقائياً
 const PERF_LITE=/Android/i.test(navigator.userAgent||'');
@@ -925,6 +926,17 @@ function saveDeviceName(){
  setDeviceName(v);toast('تم حفظ اسم الجهاز ✓');updateRevIndicator();
 }
 let DB=load();
+/* بصمات آخر حفظ لكل صف — عشان نعرف الصف اللي اتعدل فعلاً ونبصمه بـ_ts،
+   بدل ما نبصم الصفوف الجديدة بس (كانت التعديلات بتفضل بنفس _ts القديم
+   فالأجهزة التانية بترفضها في الدمج) */
+var ROW_SIG={};
+function syncRowSigs(coll){
+  if(!coll||!Array.isArray(DB[coll]))return;
+  const seen={};ROW_SIG[coll]=ROW_SIG[coll]||{};
+  DB[coll].forEach(r=>{if(r&&r.id!=null){seen[String(r.id)]=1;try{ROW_SIG[coll][String(r.id)]=JSON.stringify(r);}catch(e){}}});
+  Object.keys(ROW_SIG[coll]).forEach(id=>{if(!seen[id])delete ROW_SIG[coll][id];});
+}
+function resetRowSigs(){ROW_SIG={};}
 function load(){try{const r=localStorage.getItem(DBKEY);const d=r?JSON.parse(r):defaultDB();return normalizeDB(d);}catch(e){return defaultDB();}}
 function normalizeDB(d){
  if(!d||typeof d!=='object')return defaultDB();
@@ -972,9 +984,21 @@ function save(){
   DB._meta.rev=(DB._meta.rev||0)+1;
   DB._meta.at=Date.now();
   DB._meta.by=deviceName()||'—';
-  // ابصم _ts على أي صف جديد ليس له طابع زمني (يساعد الدمج بين الأجهزة)
+  // ابصم _ts على أي صف جديد أو اتغيّر من آخر حفظ — المقارنة بالبصمة مش بالوجود
   const now=Date.now();
-  MERGE_ARRAYS.forEach(k=>{ if(Array.isArray(DB[k]))DB[k].forEach(r=>{ if(r&&r.id&&!r._ts)r._ts=now; }); });
+  MERGE_ARRAYS.forEach(k=>{
+    if(!Array.isArray(DB[k]))return;
+    const seen={};
+    ROW_SIG[k]=ROW_SIG[k]||{};
+    DB[k].forEach(r=>{
+      if(!r||r.id==null)return;
+      const id=String(r.id);seen[id]=1;
+      let sig='';try{sig=JSON.stringify(r);}catch(e){sig='';}
+      if(!r._ts||ROW_SIG[k][id]!==sig){r._ts=now;}
+      try{ROW_SIG[k][id]=JSON.stringify(r);}catch(e){}
+    });
+    Object.keys(ROW_SIG[k]).forEach(id=>{if(!seen[id])delete ROW_SIG[k][id];});
+  });
  }
  try{
   localStorage.setItem(DBKEY,JSON.stringify(DB));
@@ -1059,7 +1083,7 @@ function restoreBackup(day){
  const baks2=loadBackups();
  try{baks2['_pre_restore']={ts:Date.now(),c:lzwCompress(JSON.stringify(DB))};}catch(e){baks2['_pre_restore']={ts:Date.now(),data:DB};}
  try{localStorage.setItem(BAKKEY,JSON.stringify(baks2));}catch(e){}
- DB=JSON.parse(JSON.stringify(data));
+ DB=JSON.parse(JSON.stringify(data));resetRowSigs();
  localStorage.setItem(DBKEY,JSON.stringify(DB));
  if(FB_ON)fbPush();
  toast('تم استرجاع نسخة '+day+' ✓');renderApp();
@@ -1100,7 +1124,7 @@ function restoreCloudBackup(day){
  if(!confirm('استرجاع نسخة سحابية ليوم '+day+'؟ سيتم استبدال البيانات الحالية على كل الأجهزة.'))return;
  FB_DB.ref('backups/'+day).once('value').then(snap=>{
  const b=snap.val();if(!b||!b.data){toast('النسخة غير موجودة',1);return;}
- DB=normalizeDB(b.data);invalidateCache();localStorage.setItem(DBKEY,JSON.stringify(DB));
+ DB=normalizeDB(b.data);invalidateCache();resetRowSigs();localStorage.setItem(DBKEY,JSON.stringify(DB));
  if(FB_ON)fbPush();
  toast('تم استرجاع نسخة '+day+' ✓');renderApp();
  });
@@ -3216,7 +3240,7 @@ function saveCycle(id){
   chickWeight:Number(($('#cyChickW')||{}).value)||0,
  startDate:$('#cyStart').value,placedByHouse,status:$('#cyStatus').value,
  costs:{chick:Number($('#cyChickCost').value)||0,feedKg:Number($('#cyFeedCost').value)||0,other:Number($('#cyOtherCost').value)||0}};
- if(id){const old=cycleById(id);delete old.placed;Object.assign(old,data);save();closeModal();toast('تم الحفظ ✓');renderFarms();return;}
+ if(id){const old=cycleById(id);delete old.placed;Object.assign(old,data,{_ts:Date.now()});save();closeModal();toast('تم الحفظ ✓');renderFarms();return;}
  // 🔒 v74: بدء دورة جديدة نشطة = إقفال تلقائي للدورات النشطة السابقة في نفس المزرعة
  // (بكل بياناتها — بتختفي من شاشات مدير المزرعة وتفضل متاحة للسوبر أدمن) + ترحيل رصيد الأدوية فقط
  const newId=uid('c');
@@ -3438,7 +3462,7 @@ function saveFeedIn(id){
  const cyc=myActiveCycle();if(!cyc){toast('لا توجد دورة نشطة',1);return;}
  const qty=Number($('#fdQty').value)||0;if(qty<=0){toast('أدخل كمية صحيحة',1);return;}
  const data={date:$('#fdDate').value,type:'in',cycleId:cyc.id,farmId:cyc.farm,qty,other:null,note:$('#fdNote').value};
- if(id){const m=DB.feedMoves.find(x=>x.id===id);if(!within24h(m)){toast('انتهت مهلة التعديل',1);return;}Object.assign(m,data);}
+ if(id){const m=DB.feedMoves.find(x=>x.id===id);if(!within24h(m)){toast('انتهت مهلة التعديل',1);return;}Object.assign(m,data,{_ts:Date.now()});}
  else{DB.feedMoves.push({id:uid('fm'),_ts:Date.now(),...data});}
  save();closeModal();toast('تم تسجيل العلف الوارد ✓');renderFeed();
 }
@@ -3900,7 +3924,7 @@ function whSaveMove(id,type){
   const ex=$('#whMExp').value;if(ex&&it){it.exp=ex;it._ts=Date.now();}
  }else{rec.price=it&&it.price||0;}
  if(type==='out'||type==='ret'){rec.farmId=$('#whMFarm').value;rec.cycleId=$('#whMCyc').value||'';}
- Object.keys(m).forEach(k=>{if(k!=='id')delete m[k];});Object.assign(m,rec);
+ Object.keys(m).forEach(k=>{if(k!=='id')delete m[k];});Object.assign(m,rec,{_ts:Date.now()});
  save();closeModal();toast('تم الحفظ ✓');
  if(type==='out'){const b=whBalances()[item];if(b&&b.q<0)toast('⚠️ الرصيد بقى بالسالب: '+whQ(b.q),1);}
  renderStore();
@@ -4100,7 +4124,7 @@ function saveStock(kind,id){
  const cyc=cycleById(medStockCycle);
  const data={cycleId:medStockCycle,farmId:cyc.farm,kind,item,unit:$('#skUnit').value,
  move:$('#skMove').value,qty:Number($('#skQty').value)||0,date:$('#skDate').value,note:$('#skNote').value.trim()};
- if(id){Object.assign(DB.medStock.find(x=>x.id===id),data);}
+ if(id){Object.assign(DB.medStock.find(x=>x.id===id),data,{_ts:Date.now()});}
  else{DB.medStock.push({id:uid('sk'),_ts:Date.now(),...data});}
  save();closeModal();toast('تم الحفظ ✓');renderMeds();
 }
@@ -4189,7 +4213,7 @@ function saveVac(id){
  const data={kind:'vaccine',date:$('#mdDate').value,item,cycleId:$('#mdCycle').value,
  age:$('#mdAge').value!==''?Number($('#mdAge').value):null,qty,price,total,note:$('#mdNote').value,
  mfg:$('#mdMfg')?$('#mdMfg').value:'',batch:$('#mdBatch')?$('#mdBatch').value.trim():''};
- if(id){const m=DB.medMoves.find(x=>x.id===id);if(isManager()&&!within24h(m)){toast('انتهت مهلة التعديل',1);return;}Object.assign(m,data);}
+ if(id){const m=DB.medMoves.find(x=>x.id===id);if(isManager()&&!within24h(m)){toast('انتهت مهلة التعديل',1);return;}Object.assign(m,data,{_ts:Date.now()});}
  else{DB.medMoves.push({id:uid('md'),_ts:Date.now(),...data});}
  save();closeModal();toast('تم حفظ التحصين ✓');renderMeds();
 }
@@ -4301,7 +4325,7 @@ function saveDrug(id,kind){
  age:$('#drAge').value!==''?Number($('#drAge').value):null,
  dose,doses,qty:dayQty,price,total,note:$('#drNote').value,
  mfg:$('#drMfg')?$('#drMfg').value:'',batch:$('#drBatch')?$('#drBatch').value.trim():''};
- if(id){const m=DB.medMoves.find(x=>x.id===id);if(isManager()&&!within24h(m)){toast('انتهت مهلة التعديل',1);return;}Object.assign(m,data);}
+ if(id){const m=DB.medMoves.find(x=>x.id===id);if(isManager()&&!within24h(m)){toast('انتهت مهلة التعديل',1);return;}Object.assign(m,data,{_ts:Date.now()});}
  else{DB.medMoves.push({id:uid('md'),_ts:Date.now(),...data});}
  save();closeModal();toast('تم الحفظ ✓');renderMeds();
 }
@@ -8434,7 +8458,7 @@ function yrSave(id){
  // v130: النسبتين بيتحسبوا من أرقام الصف نفسه
  {const a=yrRoCost(data.salePrice,data.costKg),b=yrRoChick(data.netCycles,data.placed,data.chickPrice);
   data.roCp=a==null?0:Math.round(a*10)/10;data.roChick=b==null?0:Math.round(b*10)/10;}
- if(id){Object.assign(DB.yearlyRef.find(x=>x.id===id),data);}
+ if(id){Object.assign(DB.yearlyRef.find(x=>x.id===id),data,{_ts:Date.now()});}
  else{DB.yearlyRef.push({id:uid('yr'),...data});}
  save();closeModal();toast('تم الحفظ ✓');renderYearly();
 }
@@ -8564,7 +8588,7 @@ function saveWorker(id){
  const farm=$('#wkFarm').value, job=$('#wkJob').value, startDate=$('#wkStart').value;
  const phone=$('#wkPhone').value.trim(), address=$('#wkAddress').value.trim();
  const cycleId=($('#wkCycle')&&$('#wkCycle').value)||'';
- if(id){const w=workerById(id);Object.assign(w,{name,job,farm,startDate,phone,address});
+ if(id){const w=workerById(id);Object.assign(w,{name,job,farm,startDate,phone,address,_ts:Date.now()});
    if(cycleId&&Array.isArray(w.history)&&w.history.length){const last=w.history[w.history.length-1];if(last&&last.farm===farm&&!last.cycleId)last.cycleId=cycleId;}
  }
  else{DB.workers.push({id:uid('wk'),name,job,farm,startDate,phone,address,active:true,history:[{farm,from:startDate,cycleId}]});}
@@ -9059,7 +9083,7 @@ function saveCleaningJob(id){
  const totalWorkers=extWorkers+farmWorkers;
  const data={farmId:$('#cjFarmSel').value,date:$('#cjDate').value,task,acts,
   team,totalCost,totalWorkers,extWorkers,farmWorkers,note:$('#cjNote').value.trim(),_ts:Date.now()};
- if(id)Object.assign(DB.cleaningJobs.find(x=>x.id===id),data);
+ if(id)Object.assign(DB.cleaningJobs.find(x=>x.id===id),data,{_ts:Date.now()});
  else DB.cleaningJobs.push({id:uid('cj'),...data});
  save();closeModal();toast('تم الحفظ ✓');
  if(CUR==='reports')renderReports();else if(CUR==='daily')renderDaily();else renderWorkers();
@@ -9155,7 +9179,7 @@ function saveEquip(id){
  const data={name,type:$('#eqType').value,farm:$('#eqFarm').value,house:$('#eqHouse').value,
  code:$('#eqCode').value.trim(),installDate:$('#eqInstall').value,status:$('#eqStatus').value,note:$('#eqNote').value.trim(),
  movable:$('#eqMovable')?$('#eqMovable').checked:false};
- if(id){Object.assign(equipById(id),data);}
+ if(id){Object.assign(equipById(id),data,{_ts:Date.now()});}
  else{DB.equipment.push({id:uid('eq'),moveHistory:[],...data});}
  save();closeModal();toast('تم الحفظ ✓');renderEquipment();
 }
@@ -9273,7 +9297,7 @@ function saveCleaning(id){
  const activity=$('#clnAct').value;if(!activity){toast('اختر النشاط',1);return;}
  const data={farm:$('#clnFarm').value,date:$('#clnDate').value,activity,
  crewType:$('#clnType').value,crew:$('#clnCrew').value.trim(),note:$('#clnNote').value.trim()};
- if(id){Object.assign(DB.cleaning.find(x=>x.id===id),data);}
+ if(id){Object.assign(DB.cleaning.find(x=>x.id===id),data,{_ts:Date.now()});}
  else{DB.cleaning.push({id:uid('cln'),_ts:Date.now(),...data});}
  save();closeModal();toast('تم الحفظ ✓');renderEquipment();
 }
@@ -9343,7 +9367,7 @@ function saveFault(id){
  const status=$('#ftStatus').value;
  const data={equipId,farm:e?e.farm:'',faultType:$('#ftType').value,desc:$('#ftDesc').value.trim(),
  date:$('#ftDate').value,fixedBy:$('#ftFixedBy').value,fixDate:$('#ftFixDate').value,status,note:$('#ftNote').value.trim()};
- if(id){Object.assign(DB.faults.find(x=>x.id===id),data);}
+ if(id){Object.assign(DB.faults.find(x=>x.id===id),data,{_ts:Date.now()});}
  else{DB.faults.push({id:uid('ft'),_ts:Date.now(),...data});}
  if(e){ if(status==='done'){e.status='working';} else {e.status='maint';} }
  save();closeModal();toast('تم الحفظ ✓');renderEquipment();
@@ -9536,7 +9560,7 @@ function capaModalSave(id){
  if(!farmId){toast('اختر المزرعة',1);return;} if(!title){toast('اكتب عنوان المشكلة',1);return;}
  const data={farmId,title,type:$('#cisType').value,details:$('#cisDetails').value.trim(),
  solution:$('#cisSolution').value.trim(),date:$('#cisDate').value,status:$('#cisStatus').value};
- if(id){Object.assign(DB.issues.find(x=>x.id===id),data);}
+ if(id){Object.assign(DB.issues.find(x=>x.id===id),data,{_ts:Date.now()});}
  else{DB.issues.push({id:uid('ci'),_ts:Date.now(),...data});}
  save();closeModal();toast('تم الحفظ ✓');renderCapa();
 }
@@ -9796,7 +9820,7 @@ function saveSymptom(id){
   age:$('#symAge').value!==''?Number($('#symAge').value):null,
   symptoms,affected:$('#symAffected').value!==''?Number($('#symAffected').value):null,
   note:$('#symNote').value.trim(),by:$('#symBy').value.trim()||ME.name};
- if(id){Object.assign(DB.symptomLogs.find(x=>x.id===id),data);}
+ if(id){Object.assign(DB.symptomLogs.find(x=>x.id===id),data,{_ts:Date.now()});}
  else{DB.symptomLogs.push({id:uid('sym'),_ts:Date.now(),...data});}
  save();closeModal();
  const hasHigh=symptoms.some(k=>(symptomByKey(k)||{}).sev==='high');
@@ -9907,6 +9931,18 @@ function runDeviceDiag(){
  rows.push(['المزامنة السحابية',FB_ON?'✅ متصلة':'❌ غير متصلة']);
  /* 🩺 v125: حالة الرفع وآخر خطأ — عشان نشخّص من سكرين شوت */
  rows.push(['حالة الرفع الحالية',FB_SYNCING?'⏳ جارٍ الرفع… (لو عالق أكتر من 20 ثانية بيتصفّر تلقائياً)':'✅ خامل']);
+ /* 🔎 v138: هوية المزامنة الفعلية (من التوكن) وآخر دفعة — اللي بيحدد إيه اللي بيتبعت */
+ try{
+  const _lr=(typeof S2!=='undefined'&&S2)?S2.lastReport:null;
+  const _sr=(typeof S2!=='undefined'&&S2&&S2.role)?S2.role:null;
+  const _sf=(typeof S2!=='undefined'&&S2&&S2.farm)?S2.farm:null;
+  rows.push(['نسخة sync2.js',(window.Sync2&&Sync2.BUILD)?(Sync2.BUILD+(String(Sync2.BUILD)===String(APP_VERSION)?' ✅':' ⚠️ مش زي الصفحة ('+APP_VERSION+')')):'— مش محمّلة']);
+  rows.push(['دور المزامنة (من التوكن)',_sr?(_sr+(_sf?(' · مزرعة '+_sf):' · بدون مزرعة')):'— مش داخل للسحابة']);
+  if(_sr&&ME&&ME.role&&_sr!==ME.role)rows.push(['⚠️ تعارض','دور الشاشة «'+ME.role+'» مش زي دور التوكن «'+_sr+'» — لازم إعادة دخول']);
+  rows.push(['آخر دفعة',_lr?((_lr.sent||0)+' مسار اترفع · '+((_lr.failed||[]).length)+' مرفوض · '+(_lr.pending||0)+' مستني'):'— لسه مفيش رفع']);
+  if(_lr&&_lr.failed&&_lr.failed.length)rows.push(['أول صف مرفوض',_lr.failed[0].path+' — '+_lr.failed[0].reason]);
+  if(_lr&&_lr.waiting&&_lr.waiting.length)rows.push(['مجموعات مستنية قراءة',_lr.waiting.join(', ')]);
+ }catch(e){rows.push(['بيانات المزامنة','تعذّر: '+e.message]);}
  try{
   const _ua=JSON.parse(localStorage.getItem(UNATTR_KEY)||'null');
   if(_ua&&_ua.total){
@@ -10347,7 +10383,7 @@ function exportReportCSV(elId,name){
  toast('تم تصدير CSV ✓');
 }
 function importDB(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
- r.onload=e=>{try{DB=JSON.parse(e.target.result);save();toast('تم الاستيراد ✓');renderApp();}catch(err){toast('ملف غير صالح',1);}};r.readAsText(f);}
+ r.onload=e=>{try{DB=JSON.parse(e.target.result);resetRowSigs();save();toast('تم الاستيراد ✓');renderApp();}catch(err){toast('ملف غير صالح',1);}};r.readAsText(f);}
 /* 🔀 استيراد ودمج: معاينة أولاً، ومفيش أي كتابة قبل تأكيد صريح.
    دمج بالـ id، الأحدث _ts يكسب، ومفيش حذف ولا استبدال للـ DB. */
 var MERGE_PENDING=null;
@@ -10393,7 +10429,7 @@ function applyMergeImport(){
  toast(n?('تم دمج '+n+' صف ✓'):'مفيش صفوف تحتاج تحديث');
  try{renderApp();}catch(e){}
 }
-function resetDB(){if(!confirm('تصفير كل البيانات؟ لا يمكن التراجع.'))return;DB=defaultDB();save();toast('تم التصفير');renderApp();}
+function resetDB(){if(!confirm('تصفير كل البيانات؟ لا يمكن التراجع.'))return;DB=defaultDB();resetRowSigs();save();toast('تم التصفير');renderApp();}
 const SHEETS=[];
 try{ migratePasswords(); }catch(e){console.warn('migrate',e);}
 
@@ -10408,20 +10444,42 @@ function s2Init(){
   if(!fbReady()){console.log('Firebase غير مُهيّأ — يعمل أوف لاين');return false;}
   try{
     if(!FB){FB=firebase.initializeApp(FIREBASE_CONFIG);FB_DB=firebase.database();}
-    S2=Sync2.create({db:FB_DB,auth:(window.firebase&&firebase.auth)?firebase.auth():null,root:'erp2'});
+    S2=Sync2.create({db:FB_DB,auth:(window.firebase&&firebase.auth)?firebase.auth():null,root:'erp2',
+      onSynced:function(){try{s2ScheduleFlush();}catch(e){}}});
+    /* نسخة sync2.js المحمّلة لازم تطابق نسخة الصفحة — غير كده الكاش بيرجّع ملف قديم */
+    if(Sync2.BUILD&&String(Sync2.BUILD)!==String(APP_VERSION)){
+      console.warn('sync2.js build',Sync2.BUILD,'!= app',APP_VERSION);
+      updateSyncBadge('نسخة المزامنة قديمة ('+Sync2.BUILD+') — حدّث الصفحة',true);
+    }
     FB_ON=true;updateSyncBadge('متصل ☁️');
     return true;
   }catch(e){console.error('S2 init',e);updateSyncBadge('خطأ اتصال',true);return false;}
 }
+var S2_FLUSH_T=null,S2_RETRY_T=null;
+function s2ScheduleFlush(){
+  clearTimeout(S2_FLUSH_T);
+  S2_FLUSH_T=setTimeout(function(){try{s2Push();}catch(e){console.warn('S2 flush',e);}},2500);
+}
 function s2Attach(){
   if(!S2||!S2.role)return;
+  /* دخول تاني على نفس الجهاز: نفصل المستمعين القديمين قبل ما نضيف جداد */
+  try{if(S2.detach)S2.detach();}catch(e){}
+  /* flush واحد بعد أول قراءة لكل مجموعة: بيرفع أي صف على الجهاز مش على السيرفر.
+     بعد كده الحفظ هو اللي بيرفع، ما نعملش buildUpdate مع كل قراءة. */
+  S2.__flushDone=false;
+  S2.onSynced=function(){if(!S2.__flushDone)s2ScheduleFlush();};
   S2.attach({onCollection:function(coll,val){
     s2Merge(coll,val);
-    /* خط الأساس: الصفوف اللي على الجهاز وقت الدخول متتدفعش لوحدها */
-    try{if(S2.seedCollection)S2.seedCollection(coll,DB);}catch(e){console.warn('S2 seed',e);}
-  },onStatus:function(){},onError:function(c,e){console.warn('S2 read',c,e);updateSyncBadge('خطأ قراءة',true);}});
-  try{if(S2.seedBaseline)S2.seedBaseline(DB);}catch(e){console.warn('S2 seedBaseline',e);}
-  updateSyncBadge('متزامن ✓');
+    /* خط الأساس بيتسجل من اللي رجّعته السحابة بس — الصفوف المحلية اللي مش
+       على السيرفر تفضل مستنية رفع، مش «مرفوعة» */
+    try{if(S2.seedCollection)S2.seedCollection(coll,DB,val);}catch(e){console.warn('S2 seed',e);}
+  },onStatus:function(){},onError:function(c,e){
+    console.warn('S2 read',c,e);
+    try{if(S2.markSynced)S2.markSynced(c);}catch(_){}
+    updateSyncBadge('خطأ قراءة',true);
+  }});
+  updateSyncBadge('جارٍ قراءة السحابة…');
+  s2ScheduleFlush();
   if(ME)renderApp();
 }
 function s2SignIn(user,pass){
@@ -10438,6 +10496,8 @@ function s2Merge(coll,val){
   try{res=(S2&&S2.mergeRows)?S2.mergeRows(DB,coll,val):null;}catch(e){console.warn('S2 merge',e);return;}
   if(!res||!res.changed)return;
   try{localStorage.setItem(DBKEY,JSON.stringify(DB));}catch(e){}
+  /* الصفوف الجاية من السحابة مش تعديل محلي — ما نبصملهاش _ts جديد في الحفظ الجاي */
+  try{syncRowSigs(coll);}catch(e){}
   clearTimeout(S2_RENDER_T);
   S2_RENDER_T=setTimeout(function(){
     if(!ME)return;
@@ -10448,25 +10508,46 @@ function s2Merge(coll,val){
 }
 function s2Push(){
   if(!S2){if(typeof showSaved==='function')showSaved();return;}
-  if(!S2.role){if(typeof showSaved==='function')showSaved();return;}
+  if(!S2.role){if(typeof showSaved==='function')showSaved();updateSyncBadge('محلي فقط · مفيش دخول للسحابة',true);return;}
   S2.commit(DB).then(function(r){
-    if(!r.ok){
-      console.warn('S2 push refused',r);
-      updateSyncBadge('محفوظ على الجهاز · رفض محلي ('+(r.reason||'رفض')+')',true);
-      if(typeof showSavedLocal==='function')showSavedLocal(r.reason||'رفض');
-      return;
-    }
     var rep=r.report||((S2&&S2.unattributableReport)?S2.unattributableReport(r.unattributable||[]):{total:(r.unattributable||[]).length,byColl:{},sample:[]});
     try{
       if(rep.total)localStorage.setItem(UNATTR_KEY,JSON.stringify({at:Date.now(),total:rep.total,byColl:rep.byColl,sample:rep.sample}));
       else localStorage.removeItem(UNATTR_KEY);
     }catch(e){}
+    var failed=(r.failed||[]).length;
+    var waiting=r.waitingRows||0;
+    var pend=(r.pending!=null)?r.pending:(failed+waiting);
+    /* الحالة لازم تقول الحقيقة: مفيش «متزامن» وفيه صفوف مستنية أو مرفوضة */
+    if(r.ok===false&&!r.sent&&!failed&&r.reason){
+      console.warn('S2 push refused',r);
+      updateSyncBadge('محفوظ على الجهاز · رفض محلي ('+(r.reason||'رفض')+')',true);
+      if(typeof showSavedLocal==='function')showSavedLocal(r.reason||'رفض');
+      return;
+    }
+    if(failed){
+      console.warn('S2 push partial',r);
+      clearTimeout(S2_RETRY_T);
+      S2_RETRY_T=setTimeout(function(){try{s2Push();}catch(e){}},45000);
+      updateSyncBadge(failed+' صف اترفض · '+pend+' مستني رفع',true);
+      if(typeof showSavedLocal==='function')showSavedLocal(failed+' صف اترفض ('+((r.failed[0]&&r.failed[0].reason)||'رفض')+')');
+      return;
+    }
+    if(waiting){
+      /* أول ثواني بعد الدخول كل المجموعات لسه «مستنية قراءة» — ما نرعبهوش برقم */
+      var _grace=(S2.attachedAt&&(Date.now()-S2.attachedAt)<12000);
+      if(_grace&&!r.sent&&!failed)updateSyncBadge('جارٍ قراءة السحابة…');
+      else updateSyncBadge(pend+' صف مستني رفع',true);
+      if(typeof showSaved==='function')showSaved();
+      return;
+    }
     if(rep.total){
       console.warn('S2 push skipped unattributable',r.unattributable);
       var _p=Object.keys(rep.byColl).map(function(k){return k+': '+rep.byColl[k];}).slice(0,3).join(' · ');
       updateSyncBadge('متزامن ✓ · '+rep.total+' صف بدون مزرعة',true);
       toast('اترفع '+(r.sent||0)+' صف · '+rep.total+' صف مش منسوب لمزرعة فضل على الجهاز ('+_p+')',1);
     }else{
+      S2.__flushDone=true;clearTimeout(S2_RETRY_T);
       updateSyncBadge('متزامن ✓');
     }
     if(typeof showSaved==='function')showSaved();
@@ -10476,7 +10557,6 @@ function s2Push(){
     updateSyncBadge('محفوظ على الجهاز · السحابة رفضت ('+m+')',true);
   });
 }
-
 try{ if(fbReady()&&window.firebase) fbInit(); }catch(e){console.warn(e);}
 function toggleTheme(){
  const cur=localStorage.getItem('poultry_theme')==='dark'?'':'dark';
@@ -10586,3 +10666,4 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 </script>
 </body>
 </html>
+

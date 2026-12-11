@@ -1,5 +1,14 @@
 const S=require('./sync2.js');const fs=require('fs');
 const T=[];const rec=(n,ok,x)=>T.push({case:n,result:ok?'PASS':'FAIL',extra:x||''});
+
+/* v138: الرفع مابيبدأش قبل أول قراءة للمجموعة. في الاختبار مفيش attach،
+   فبنعلّم كل المجموعات «متزامنة» بخط أساس فاضي = كل الصفوف المحلية مستنية رفع. */
+function allSynced(s){
+  ['farms','cycles','daily','feedMoves','medMoves','birdMoves','sales','workers','wAbsence','medStock',
+   'equipment','faults','cleaning','issues','symptomLogs','attendanceLogs','cleaningJobs','recon','yearlyRef',
+   'whItems','whMoves','whCfg'].forEach(c=>{try{s.markSynced(c);}catch(e){}});
+}
+function merged(m){const o={};(m.calls||[]).forEach(c=>Object.assign(o,c.obj||{}));return o;}
 function mockDb(){
   const calls=[],listeners=[];
   function makeQuery(path,q){return {path,query:q,on(ev,cb){listeners.push({path,query:q,ev,cb});},off(){}};}
@@ -61,6 +70,7 @@ const db0=()=>({farms:[{id:'f1',name:'أ'},{id:'f2',name:'ب'}],
  /* write plans */
  m=mockDb();s=S.create({db:m,auth:mockAuth({role:'farm',farm:'f1'})});await s.signIn({username:'m1'},'pw');
  const dbA=db0();
+ allSynced(s);
  const plan=s.buildUpdate(dbA);
  rec('farm build: own rows only',plan.ok&&Object.keys(plan.paths).every(k=>/^daily\/d1$|^farms\/f1$|^cycles\/c1$|^sales\/s1$|^workers\/w1$|^equipment\/e1$|^faults\/ft1$|^birdMoves\/bm1$/.test(k)),Object.keys(plan.paths).join(','));
  rec('farm build: foreign rows skipped',plan.skipped.some(x=>x.id==='d2')&&!plan.paths['daily/d2']);
@@ -70,26 +80,33 @@ const db0=()=>({farms:[{id:'f1',name:'أ'},{id:'f2',name:'ب'}],
  rec('farm build: no _meta sent',Object.keys(plan.paths).every(k=>k!=='_meta'));
  rec('farm build: never writes legacy root',Object.keys(plan.paths).every(k=>!k.startsWith('erp/')));
  const bad=db0();bad.daily.push({id:'d9',dead:1});
+ allSynced(s);
  const pb=s.buildUpdate(bad);
  /* الصف المش منسوب بيتخطّى وبيتبلّغ عنه، والدفعة بتكمل (زمان كان بيلغي الرفع كله) */
  rec('farm build: unattributable row skipped and reported',pb.ok===true&&pb.unattributable.length===1&&!pb.paths['daily/d9'],JSON.stringify(pb.unattributable));
  m=mockDb();s=S.create({db:m,auth:mockAuth({role:'acct'})});await s.signIn({username:'acc'},'pw');
+ allSynced(s);
  const pa=s.buildUpdate(db0());
  rec('acct: read-only refuses push',!pa.ok&&pa.reason==='read-only-role');
  m=mockDb();s=S.create({db:m,auth:mockAuth({role:'super'})});await s.signIn({username:'admin'},'pw');
+ allSynced(s);
  const ps=s.buildUpdate(db0());
  rec('super build: includes recon and other farms',!!ps.paths['recon/r1']&&!!ps.paths['daily/d2']);
  rec('super build: strips credentials from user rows',!('passH' in (ps.paths['users/u1']||{})));
 
  /* commit */
  m=mockDb();s=S.create({db:m,auth:mockAuth({role:'farm',farm:'f1'})});await s.signIn({username:'m1'},'pw');
+ allSynced(s);
  let c=await s.commit(db0());
- rec('commit writes under erp2',c.ok&&m.calls.length===1&&m.calls[0].path==='erp2','path='+(m.calls[0]||{}).path);
- let c2=await s.commit(db0());
- rec('second commit is a no-op',c2.ok&&c2.noop===true&&m.calls.length===1);
+ rec('commit writes under erp2',c.ok&&m.calls.length>=1&&m.calls.every(x=>x.path==='erp2')&&Object.keys(merged(m)).length>=1,'calls='+m.calls.length+' paths='+Object.keys(merged(m)).length);
+ allSynced(s);
+ const _n1=m.calls.length;let c2=await s.commit(db0());
+ rec('second commit is a no-op',c2.ok&&c2.noop===true&&m.calls.length===_n1);
  const withDel=db0();withDel._del={d1:Date.now()};
- let c3=await s.commit(withDel);
- rec('tombstone written as a row',c3.ok&&m.calls.length===2&&m.calls[1].obj['daily/d1']._del!=null);
+ allSynced(s);
+ const _n2=m.calls.length;let c3=await s.commit(withDel);
+ rec('tombstone written as a row',c3.ok&&m.calls.length>_n2&&merged(m)['daily/d1']&&merged(m)['daily/d1']._del!=null);
+ allSynced(s);
  const p2=s.buildUpdate(withDel);
  rec('tombstone not re-sent twice',!p2.paths['daily/d1']);
  const passed=T.filter(t=>t.result==='PASS').length;
