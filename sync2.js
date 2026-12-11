@@ -293,7 +293,11 @@ Sync2.prototype.buildUpdate=function(db){
         return;
       }
       var w=withFarm(coll,row,db);
-      if(!w.farm){unattributable.push({coll:coll,id:id});return;}
+      if(!w.farm){unattributable.push({coll:coll,id:id,why:'no-farm'});return;}
+      /* ضمان مركزي: مفيش صف مقيد بمزرعة يطلع من غير farmId و_ts — القواعد بترفضه
+         والرفض بيضيّع الحفظ كله. لو مش قادرين نحطه، الصف يفضل على الجهاز ويتعرض. */
+      if(w.row.farmId==null||w.row.farmId===''){unattributable.push({coll:coll,id:id,why:'no-farmId'});return;}
+      if(w.row._ts==null)w.row._ts=Date.now();
       if(self.role==='farm'&&w.farm!==self.farm){skipped.push({coll:coll,id:id,farm:w.farm});return;}
       if(coll==='farms'&&self.role==='farm'&&id!==self.farm){skipped.push({coll:coll,id:id});return;}
       self.idFarm[id]=w.farm;
@@ -310,7 +314,7 @@ Sync2.prototype.buildUpdate=function(db){
     /* صف الحذف اللي السحابة رفضته مرة (مش بتاع مزرعته أو مالهوش مزرعة) ميتعادش
        كل حفظ — بيتسجّل ويتعرض في التشخيص بدل ما يفضل يعيد للأبد */
     if(self.refusedDel[id])return;
-    var coll=self.idColl[id];
+    var coll=self.idColl[id]||((db._delColl&&db._delColl[id])||null);
     if(!coll)return;
     if(!self.canWriteColl(coll))return;
     var dfarm=self.idFarm[id]||((db._delFarm&&db._delFarm[id])||null);
@@ -510,6 +514,6 @@ Sync2.prototype.mergeRows=mergeRows;
 Sync2.prototype.planMerge=planMerge;
 Sync2.prototype.applyMerge=applyMerge;
 Sync2.prototype.parseRoster=parseRoster;
-return {BUILD:'140',create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS,parseRoster:parseRoster};
+return {BUILD:'141',create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS,parseRoster:parseRoster};
 });
 
