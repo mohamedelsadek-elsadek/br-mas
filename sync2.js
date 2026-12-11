@@ -135,7 +135,7 @@ function Sync2(cfg){
   this.status='idle'; this.role=null; this.farm=null; this.uid=null;
   this.lastPushed={}; this.lastDel={}; this.refs=[]; this.idColl={}; this.idFarm={};
   /* synced[coll]=true يعني وصلت أول قراءة من السحابة للمجموعة دي، وخط أساسها اتسجل منها */
-  this.synced={}; this.lastReport=null; this.onSynced=cfg.onSynced||null;
+  this.synced={}; this.blocked={}; this.lastReport=null; this.onSynced=cfg.onSynced||null;
   this.log=cfg.log||function(){};
 }
 Sync2.prototype.canWrite=function(){return WRITE_ALL.indexOf(this.role)>=0||this.role==='farm';};
@@ -213,6 +213,15 @@ Sync2.prototype.attach=function(h){
     self.refs.push({ref:ref,cb:cb,coll:p.coll,path:p.path||(self.root+'/'+p.coll),query:p.query});
   });
   this.status='attached';this.attachedAt=Date.now();
+  /* مهلة: أي مجموعة مالهاش قراءة بعد WATCHDOG_MS تتعلّم «مؤجلة» */
+  var self2=this;
+  clearTimeout(this._watch);
+  this._watch=setTimeout(function(){
+    var all=FARM_SCOPED.concat(['farms','recon','yearlyRef']).concat(SHARED);
+    var n=0;
+    all.forEach(function(c){if(self2.canWriteColl(c)&&!self2.synced[c]){self2.blocked[c]=Date.now();n++;}});
+    if(n&&self2.onSynced)try{self2.onSynced(null,0);}catch(e){}
+  },WATCHDOG_MS);
   if(h.onStatus)h.onStatus(this.status);
   return this.refs.length;
 };
@@ -226,7 +235,7 @@ Sync2.prototype.detach=function(){
 Sync2.prototype.seedCollection=function(coll,db,serverVal){
   var self=this,n=0;
   if(!this.lastPushed[coll])this.lastPushed[coll]={};
-  this.synced[coll]=true;
+  this.synced[coll]=true;if(this.blocked)delete this.blocked[coll];
   var val=(serverVal&&typeof serverVal==='object')?serverVal:{};
   Object.keys(val).forEach(function(k){
     var row=val[k];
@@ -244,7 +253,7 @@ Sync2.prototype.seedCollection=function(coll,db,serverVal){
 };
 /* قراءة مجموعة فشلت: ما نعلقهاش للأبد — نفتحها والفرع هو اللي يقرر */
 Sync2.prototype.markSynced=function(coll){
-  if(!coll)return;this.synced[coll]=true;
+  if(!coll)return;this.synced[coll]=true;if(this.blocked)delete this.blocked[coll];
   if(this.onSynced)try{this.onSynced(coll,0);}catch(e){}
 };
 /* قديم: بيسجل الداتا المحلية كأنها مرفوعة — بقى لا يفعل شيء ومش بيتنادى */
@@ -260,6 +269,9 @@ Sync2.prototype.buildUpdate=function(db){
     /* لحد ما توصل أول قراءة للمجموعة دي، ما نرفعش فيها حاجة: مش عارفين إيه الموجود
        على السيرفر، ورفع أعمى معناه نكتب فوق شغل أجهزة تانية. الصفوف تفضل مستنية. */
     if(!self.synced[coll]){
+      /* مجموعة قراءتها اتأخرت أكتر من المهلة: بنأجلها بدل ما الشارة تفضل
+         «بتقرأ» للأبد — ومن غير ما نرفع صفوفها بشكل أعمى */
+      if(self.blocked[coll])return;
       waiting.push(coll);
       waitingRows+=(Array.isArray(db[coll])?db[coll].length:0);
       return;
@@ -326,6 +338,7 @@ function findRow(db,coll,id){
   return null;
 }
 var CHUNK=100;   /* أقصى عدد مسارات في الدفعة الواحدة */
+var WATCHDOG_MS=45000;   /* بعدها المجموعة اللي ماجاش لها قراءة تتأجل */   /* أقصى عدد مسارات في الدفعة الواحدة */
 Sync2.prototype.commit=function(db){
   var self=this;
   var plan=this.buildUpdate(db);
@@ -485,6 +498,6 @@ Sync2.prototype.mergeRows=mergeRows;
 Sync2.prototype.planMerge=planMerge;
 Sync2.prototype.applyMerge=applyMerge;
 Sync2.prototype.parseRoster=parseRoster;
-return {BUILD:'139',create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS,parseRoster:parseRoster};
+return {BUILD:'140',create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS,parseRoster:parseRoster};
 });
 
