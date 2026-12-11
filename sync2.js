@@ -135,7 +135,7 @@ function Sync2(cfg){
   this.status='idle'; this.role=null; this.farm=null; this.uid=null;
   this.lastPushed={}; this.lastDel={}; this.refs=[]; this.idColl={}; this.idFarm={};
   /* synced[coll]=true يعني وصلت أول قراءة من السحابة للمجموعة دي، وخط أساسها اتسجل منها */
-  this.synced={}; this.blocked={}; this.lastReport=null; this.onSynced=cfg.onSynced||null;
+  this.synced={}; this.blocked={}; this.refusedDel={}; this.lastReport=null; this.onSynced=cfg.onSynced||null;
   this.log=cfg.log||function(){};
 }
 Sync2.prototype.canWrite=function(){return WRITE_ALL.indexOf(this.role)>=0||this.role==='farm';};
@@ -307,13 +307,20 @@ Sync2.prototype.buildUpdate=function(db){
   var del=db._del||{};
   Object.keys(del).forEach(function(id){
     if(self.lastDel[id]===del[id])return;
+    /* صف الحذف اللي السحابة رفضته مرة (مش بتاع مزرعته أو مالهوش مزرعة) ميتعادش
+       كل حفظ — بيتسجّل ويتعرض في التشخيص بدل ما يفضل يعيد للأبد */
+    if(self.refusedDel[id])return;
     var coll=self.idColl[id];
     if(!coll)return;
     if(!self.canWriteColl(coll))return;
+    var dfarm=self.idFarm[id]||((db._delFarm&&db._delFarm[id])||null);
+    if(self.role==='farm'&&dfarm&&String(dfarm)!==self.farm){
+      skipped.push({coll:coll,id:id,reason:'other-farm-delete'});return;
+    }
     /* _ts مع الشاهد: قاعدة whItems بتشترط id+_ts حتى في الحذف، وبنحط farmId كمان
        لو عرفناه — عشان مايبقاش الصف الوحيد اللي شكله مختلف في الدفعة */
     var t={id:id,_del:del[id],_ts:del[id]};
-    if(self.idFarm[id])t.farmId=self.idFarm[id];
+    if(dfarm)t.farmId=String(dfarm);
     paths[coll+'/'+id]=t;
     counts[coll]=(counts[coll]||0)+1;
   });
@@ -360,7 +367,7 @@ Sync2.prototype.commit=function(db){
     var arr=groups[c];
     for(var i=0;i<arr.length;i+=CHUNK)queue.push(arr.slice(i,i+CHUNK));
   });
-  var sent=0,failed=[];
+  var sent=0,failed=[],refused=[];
   function markDone(chunk){
     chunk.forEach(function(k){
       var parts=k.split('/'),coll=parts[0],id=parts.slice(1).join('/');
@@ -381,14 +388,19 @@ Sync2.prototype.commit=function(db){
         var mid=Math.ceil(chunk.length/2);
         return sendChunk(chunk.slice(0,mid)).then(function(){return sendChunk(chunk.slice(mid));});
       }
-      failed.push({path:chunk[0],reason:String((e&&e.message)||e||'رفض').slice(0,120)});
+      var pth=chunk[0],pay=plan.paths[pth],rid=pth.split('/').slice(1).join('/');
+      var why=String((e&&e.message)||e||'رفض').slice(0,120);
+      if(pay&&pay._del!=null){          /* حذف مرفوض: مايتعادش، ويتعرض */
+        self.refusedDel[rid]=Date.now();
+        refused.push({path:pth,reason:why});
+      }else failed.push({path:pth,reason:why});
     });
   }
   return queue.reduce(function(p,chunk){
     return p.then(function(){return sendChunk(chunk);});
   },Promise.resolve()).then(function(){
     var res=Object.assign({ok:failed.length===0,sent:sent,failed:failed,
-      pending:failed.length+base.waitingRows},base);
+      refusedDeletes:refused,pending:failed.length+base.waitingRows},base);
     self.lastReport=res;
     return res;
   });

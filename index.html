@@ -779,6 +779,18 @@ function tombstone(id){
  if(!id)return;
  if(!DB._del)DB._del={};
  DB._del[id]=Date.now();
+ /* سجّل مزرعة الصف المحذوف قبل ما يتشال — صف الحذف لازم يطلع بالـfarmId،
+    وإلا القواعد بترفضه (وبيفضل يعيد للأبد) */
+ try{
+  if(!DB._delFarm)DB._delFarm={};
+  const keys=Object.keys(DB);
+  for(let i=0;i<keys.length;i++){
+   const arr=DB[keys[i]];
+   if(!Array.isArray(arr))continue;
+   const r=arr.find(x=>x&&String(x.id)===String(id));
+   if(r){const f=r.farmId||r.farm;if(f){DB._delFarm[id]=String(f);}break;}
+  }
+ }catch(e){}
 }
 /* 🧹 v125: Firebase بيرفض undefined و NaN و Infinity — و set() بيرمي الخطأ *متزامن*،
    يعني .catch() ما بيمسكهوش، فكان FB_SYNCING يفضل true للأبد:
@@ -9996,7 +10008,11 @@ function runDeviceDiag(){
   try{
    var _pg2=s2Progress();
    rows.push(['قراءة السحابة',_pg2.done+'/'+_pg2.total+' مجموعة وصلت'+(_pg2.blocked?(' · '+_pg2.blocked+' مأجلة'):'')]);
-   rows.push(['حجم الداتابيز',Math.round((localStorage.getItem(DBKEY)||'').length/1024)+' KB · '+(DB.daily||[]).length+' صف يومي']);
+   try{
+   var _rd=JSON.parse(localStorage.getItem('pms_sync_refdel')||'null');
+   if(_rd&&_rd.items&&_rd.items.length)rows.push(['حذف مرفوض من السحابة',_rd.items.length+' صف · '+_rd.items[0].path+' — '+_rd.items[0].reason]);
+ }catch(e){}
+ rows.push(['حجم الداتابيز',Math.round((localStorage.getItem(DBKEY)||'').length/1024)+' KB · '+(DB.daily||[]).length+' صف يومي']);
  }catch(e){}
  rows.push(['نسخة sync2.js',(window.Sync2&&Sync2.BUILD)?(Sync2.BUILD+(String(Sync2.BUILD)===String(APP_VERSION)?' ✅':' ⚠️ مش زي الصفحة ('+APP_VERSION+')')):'— مش محمّلة']);
   rows.push(['دور المزامنة (من التوكن)',_sr?(_sr+(_sf?(' · مزرعة '+_sf):' · بدون مزرعة')):'— مش داخل للسحابة']);
@@ -10615,6 +10631,13 @@ function s2Push(){
       var pg=s2Progress();
       var slow=(S2.attachedAt&&(Date.now()-S2.attachedAt)>30000);
       updateSyncBadge((slow?'قراءة بطيئة ':'جارٍ قراءة السحابة… ')+pg.done+'/'+pg.total);
+      if(typeof showSaved==='function')showSaved();
+      return;
+    }
+    if((r.refusedDeletes||[]).length){
+      /* حذف السحابة رفضته (صف مش بتاع مزرعته أو مالوش مزرعة) — بيتعرض مرة ومش بيعيد */
+      try{localStorage.setItem('pms_sync_refdel',JSON.stringify({at:Date.now(),items:r.refusedDeletes}));}catch(e){}
+      updateSyncBadge('متزامن ✓ · '+r.refusedDeletes.length+' حذف مرفوض',true);
       if(typeof showSaved==='function')showSaved();
       return;
     }
