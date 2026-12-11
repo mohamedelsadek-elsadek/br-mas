@@ -160,6 +160,19 @@ Sync2.prototype.signIn=function(user,password){
     });
   }).catch(function(e){return {ok:false,reason:'auth-failed',detail:String(e&&e.message||e)};});
 };
+/* استرجاع جلسة محفوظة: الدور والمزرعة من الـclaims الحالية، مع تجديد التوكن
+   (getIdTokenResult(true)) عشان التوكن المنتهي يتجدد بصمت من غير شاشة دخول. */
+Sync2.prototype.restore=function(user){
+  var self=this;
+  if(!user||typeof user.getIdTokenResult!=='function')return Promise.resolve({ok:false,reason:'no-session'});
+  return user.getIdTokenResult(true).then(function(tok){
+    var c=(tok&&tok.claims)||{};
+    if(!c.role)return {ok:false,reason:'no-claims'};
+    self.role=String(c.role); self.farm=c.farm!=null?String(c.farm):null; self.uid=user.uid;
+    self.status='signed-in';
+    return {ok:true,role:self.role,farm:self.farm,email:String(user.email||'').toLowerCase(),uid:self.uid};
+  }).catch(function(e){return {ok:false,reason:'auth-failed',detail:String(e&&e.message||e)};});
+};
 Sync2.prototype.readPlan=function(){
   var plan=[];
   if(GLOBAL_ROLES.indexOf(this.role)>=0){
@@ -472,6 +485,6 @@ Sync2.prototype.mergeRows=mergeRows;
 Sync2.prototype.planMerge=planMerge;
 Sync2.prototype.applyMerge=applyMerge;
 Sync2.prototype.parseRoster=parseRoster;
-return {BUILD:'138',create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS,parseRoster:parseRoster};
+return {BUILD:'139',create:function(cfg){return new Sync2(cfg);},resolveEmail:resolveEmail,farmOfRow:farmOfRow,FARM_SCOPED:FARM_SCOPED,_sha256hex:sha256hex,_utf8Bytes:utf8Bytes,normalizeUserKey:normalizeUserKey,mergeRows:mergeRows,planMerge:planMerge,applyMerge:applyMerge,MERGE_COLLECTIONS:MERGE_COLLECTIONS,parseRoster:parseRoster};
 });
 
