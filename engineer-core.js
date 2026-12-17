@@ -83,13 +83,26 @@ function prepare(cyc,farm,data,date){
   var prevGasRem=gasRows.length?Number(gasRows[gasRows.length-1].gasRem)||0:0;
   var cumRows=prevFarms.filter(function(r){return Number(r.gasCum)>0;});
   var prevGasCum=cumRows.length?Number(cumRows[cumRows.length-1].gasCum):0;
+  var prevGasDate=gasRows.length?gasRows[gasRows.length-1].date:null;
+  /* سجل استهلاك الجاز بين كل قرايتين: المتبقي اللي قبل + الوارد − المتبقي */
+  var gasLog=[],maxCum=0,gr=gasRows.filter(function(r,i,a){ /* قراية غلط واضحة (زي 6 بدل 6000) بتتشال من السجل بس */
+    var p=a[i-1],q=a[i+1];return !(p&&q&&Number(r.gasRem)*5<Number(p.gasRem)&&Number(r.gasRem)*5<Number(q.gasRem));});
+  for(var gi=1;gi<gr.length;gi++){
+    var ga=gr[gi-1],gb=gr[gi];
+    var mid=prevFarms.filter(function(r){return r.date>ga.date&&r.date<=gb.date;});
+    maxCum=Math.max(maxCum,Number(ga.gasCum)||0);
+    var gIn=mid.some(function(r){return r.gasIn!=null&&r.gasIn!=='';})?sum(mid,function(r){return r.gasIn;}):
+      (maxCum>0&&Number(gb.gasCum)>maxCum?Number(gb.gasCum)-maxCum:0);
+    var gu=Number(ga.gasRem)+gIn-Number(gb.gasRem);
+    if(gu>=0)gasLog.push({from:ga.date,to:gb.date,used:gu,days:Math.max(1,Math.round((new Date(gb.date)-new Date(ga.date))/864e5))});
+  }
   return {cyc:cyc,farm:farm,data:data,date:date,age:age,houses:houses,placed:placedTotal(cyc),
     farmRow:dayDone?farmRow:null,anyFarmRow:farmRow,otherShifts:otherShifts,prevFarm:prevFarm,
     feedInBefore:gross(mBefore),usedBefore:usedBefore,bookRem:bookRem,prevRem:prevRem,prevRemSrc:yFarm?'count':'book',
     feedInOthers:net(others),feedInOthersGross:gross(others),ownFeedIn:ownFeedIn,
     defaultMode:(farmRow&&farmRow.feedMode)||(prevFarm&&prevFarm.feedMode)||(age<14?'bags':'stock'),
     defaultBagKg:(farmRow&&Number(farmRow.bagKg))||(prevFarm&&Number(prevFarm.bagKg))||50,
-    prevGasRem:prevGasRem,prevGasCum:prevGasCum};
+    prevGasRem:prevGasRem,prevGasCum:prevGasCum,prevGasDate:prevGasDate,gasLog:gasLog};
 }
 function s(v){return v==null?'':String(v);}
 function initialValues(D){
@@ -159,7 +172,17 @@ function compute(D,v){
   return {mode:mode,bagKg:bagKg,feedInToday:feedInToday,used:used,rem:rem,prevRem:D.prevRem,prevRemSrc:D.prevRemSrc,
     rows:rows,tot:tot,gpbAll:used/Math.max(tot.now,1)*1000,avgW:ws.length?Math.round(sum(ws,function(x){return x.w;})/ws.length):0,
     feedInCum:D.feedInBefore+D.feedInOthersGross+n(v.fin),usedCum:D.usedBefore+used,days:used>0?rem/used:0,
-    gin:gin,grem:grem,prevGasRem:D.prevGasRem,gasUsed:grem==null?0:D.prevGasRem+gin-grem,gasHouses:tot.gas};
+    gin:gin,grem:grem,prevGasRem:D.prevGasRem,gasUsed:grem==null?0:D.prevGasRem+gin-grem,gasHouses:tot.gas,
+    gasDays:gasDays(D),gasWeek:gasWeek(D,grem==null?null:D.prevGasRem+gin-grem)};
+}
+/* عدد الأيام من آخر قراية جاز لحد النهارده */
+function gasDays(D){return D.prevGasDate?Math.max(1,Math.round((new Date(D.date)-new Date(D.prevGasDate))/864e5)):1;}
+/* جاز آخر 7 أيام (بالنهارده) */
+function gasWeek(D,todayUsed){
+  var from=addDays(D.date,-6),tot=0,days=0;
+  (D.gasLog||[]).forEach(function(g){if(g.to>=from){tot+=g.used;days+=g.days;}});
+  if(todayUsed!=null&&todayUsed>=0&&D.prevGasDate){tot+=todayUsed;days+=gasDays(D);}
+  return days?{used:tot,days:days,perDay:tot/days}:null;
 }
 /* أخطاء لازم تتصلح قبل الحفظ */
 function validate(D,v){
@@ -169,6 +192,7 @@ function validate(D,v){
     if(n(v[h.id+'_dead'])+n(v[h.id+'_culls'])>h.aliveStart)out.push({id:h.id+'_dead',m:'النافق في '+h.name+' أكبر من الموجود'});
   });
   if(v.mode!=='bags'&&blank(v.frem))out.push({id:'frem',m:'اكتب العلف المتبقي في المزرعة'});
+  if(blank(v.grem))out.push({id:'grem',m:'اكتب الجاز المتبقي في التانك (لتر)'});
   if(v.mode==='bags'&&D.houses.every(function(h){return blank(v[h.id+'_bags']);}))out.push({id:D.houses[0]?D.houses[0].id+'_bags':'bagKg',m:'اكتب العلف بالشكاير'});
   return out;
 }
@@ -188,6 +212,7 @@ function warnings(D,r){
   });
   if(r.used<=0)w.push({c:'pr',t:'العلف',m:'الاستهلاك صفر أو بالسالب، راجع المتبقي والوارد'});
   if(r.grem!=null&&r.gasUsed<0)w.push({c:'pr',t:'الجاز',m:'المتبقي أكبر من امبارح من غير وارد'});
+  if(r.grem!=null&&r.gasDays>1)w.push({c:'pa',t:'الجاز',m:'آخر قراية كانت يوم '+dmy(D.prevGasDate)+'، فالاستهلاك ده عن '+r.gasDays+' أيام'});
   if(r.days&&r.days<3)w.push({c:'pa',t:'العلف',m:'المتبقي يكفي '+r.days.toFixed(1)+' يوم بس'});
   return w;
 }
@@ -245,7 +270,10 @@ function sheetText(D,v,r,date){
     L.push(x.name+': نافق '+fmt(x.dead)+(x.cul?' + إعدام '+fmt(x.cul):'')+'، تراكمي '+fmt(x.cum)+' ('+x.cumPct.toFixed(2)+'%)، الموجود '+fmt(x.now)+'، علف '+fmt(x.feed)+' كجم ('+fmt(x.gpb)+' جم/طائر)، وزن '+(x.w?fmt(x.w):'-')+(x.gas!=null?'، جاز '+fmt(x.gas)+' لتر':''));
   });
   L.push('العلف: وارد النهارده '+fmt(r.feedInToday)+'، استهلاك '+fmt(r.used)+'، المتبقي '+fmt(r.rem)+' كجم'+(r.days?' (يكفي '+r.days.toFixed(1)+' يوم)':''));
-  if(r.grem!=null)L.push('الجاز: استهلاك '+fmt(r.gasUsed)+'، المتبقي '+fmt(r.grem)+' لتر');
+  if(r.grem!=null){
+    L.push('الجاز: وارد '+fmt(r.gin)+'، استهلاك '+fmt(r.gasUsed)+' لتر'+(r.gasDays>1?' (عن '+r.gasDays+' أيام من '+dmy(D.prevGasDate)+')':'')+'، المتبقي '+fmt(r.grem)+' لتر');
+    if(r.gasWeek)L.push('جاز آخر 7 أيام: '+fmt(r.gasWeek.used)+' لتر، متوسط '+fmt(r.gasWeek.perDay)+' لتر في اليوم');
+  }
   var t=[];if(!blank(v.tlo)||!blank(v.thi))t.push('الحرارة '+s(v.tlo)+'-'+s(v.thi));if(!blank(v.tout))t.push('برّه '+s(v.tout));
   if(!blank(v.hum))t.push('رطوبة '+s(v.hum)+'%');if(!blank(v.wat))t.push('مية '+fmt(n(v.wat)));
   if(t.length)L.push(t.join('، '));

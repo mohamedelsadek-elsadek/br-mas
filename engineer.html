@@ -263,7 +263,7 @@ function render(){
     '<div class="g">'+inp('fin','وارد علف النهارده',{hint:'كجم'+(D.feedInOthers?' · غير '+C.fmt(D.feedInOthers)+' متسجلين':'')})+
     (bags?inp('bagKg','وزن الشكارة',{hint:'كجم'}):inp('frem','العلف المتبقي في المزرعة',{hint:'كجم'}))+'</div>'+
     '<div class="calc" id="fcalc"></div>'+
-    '<p class="sub" style="margin-top:12px">الجاز</p><div class="g">'+inp('gin','وارد جاز النهارده',{hint:'لتر'})+inp('grem','المتبقي في التانك',{hint:'لتر'})+'</div>'+
+    '<p class="sub" style="margin-top:12px">الجاز</p><div class="g">'+inp('gin','وارد جاز النهارده',{hint:'لتر، صفر لو مفيش'})+inp('grem','المتبقي في التانك (لازم)',{hint:'لتر، اقرا التانك كل يوم'})+'</div>'+
     '<div class="calc" id="gcalc"></div>'+
     '<p class="sub" style="margin-top:12px">الجو</p><div class="g g3">'+inp('temp','حرارة العنبر دلوقتي')+inp('thi','أعلى حرارة')+inp('tlo','أقل حرارة')+
      inp('hum','الرطوبة %')+inp('tout','الحرارة برّه',{hint:'لو متاحة'})+'</div>'+
@@ -289,7 +289,7 @@ function calc(){
   if(fc)fc.innerHTML=r.mode==='stock'
    ?'المتبقي امبارح '+C.fmt(r.prevRem)+(r.prevRemSrc==='count'?'':' <small>(من الحسابات)</small>')+' + الوارد '+C.fmt(r.feedInToday)+' − المتبقي النهارده '+C.fmt(r.rem)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b>'+(r.used>0?' · '+C.fmt(r.gpbAll)+' جم/طائر':'')
    :'الشكاير × '+C.fmt(r.bagKg)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b> · المتبقي في المزرعة <b>'+C.fmt(r.rem)+' كجم</b>';
-  if(gc)gc.innerHTML=(r.grem==null?'اكتب المتبقي في التانك':'المتبقي امبارح '+C.fmt(r.prevGasRem)+' + الوارد '+C.fmt(r.gin)+' − المتبقي '+C.fmt(r.grem)+' = <b>'+C.fmt(r.gasUsed)+' لتر</b>')+
+  if(gc)gc.innerHTML=(r.grem==null?'اكتب المتبقي في التانك':(r.gasDays>1?'آخر قراية ('+C.dmy(D.prevGasDate)+') ':'المتبقي امبارح ')+C.fmt(r.prevGasRem)+' + الوارد '+C.fmt(r.gin)+' − المتبقي '+C.fmt(r.grem)+' = <b>'+C.fmt(r.gasUsed)+' لتر</b>')+
    (r.gasHouses>0&&r.grem!=null?(Math.abs(r.gasUsed-r.gasHouses)>50?' <span class="pill pa">مجموع العنابر '+C.fmt(r.gasHouses)+' لتر، مش مطابق</span>':' <span class="pill pg">مطابق لمجموع العنابر</span>'):'');
 }
 function okbox(){
@@ -319,7 +319,8 @@ function sheet(){
    '<div><span>المستهلك لحد النهارده</span><b>'+C.fmt(r.usedCum)+'</b> كجم</div>'+
    '<div><span>العلف المتبقي</span><b>'+C.fmt(r.rem)+'</b> كجم</div>'+
    '<div><span>يكفي تقريبا</span><b>'+(r.days?r.days.toFixed(1):'-')+'</b> يوم</div>'+
-   '<div><span>الجاز النهارده</span><b>'+(r.grem==null?'-':C.fmt(r.gasUsed))+'</b> لتر</div>'+
+   '<div><span>الجاز النهارده</span><b>'+(r.grem==null?'-':C.fmt(r.gasUsed))+'</b> لتر'+(r.gasDays>1?' <small>(عن '+r.gasDays+' أيام)</small>':'')+'</div>'+
+       (r.gasWeek?'<div><span>جاز آخر 7 أيام</span><b>'+C.fmt(r.gasWeek.used)+'</b> لتر <small>('+C.fmt(r.gasWeek.perDay)+' في اليوم)</small></div>':'')+
    '<div><span>الجاز المتبقي</span><b>'+(r.grem==null?'-':C.fmt(r.grem))+'</b> لتر</div>'+
    '<div><span>حرارة العنبر'+(String(g('tout')).trim()?' / برّه':'')+'</span><b>'+esc(g('tlo'))+'–'+esc(g('thi'))+(String(g('tout')).trim()?' / '+esc(g('tout')):'')+'</b></div>'+
    '<div><span>الرطوبة · المية</span><b>'+esc(g('hum'))+'% · '+C.fmt(C.n(g('wat')))+'</b></div></div>'+
