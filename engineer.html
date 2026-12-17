@@ -291,7 +291,7 @@ function render(){
 }
 function ownerBox(){
   return '<details class="c" style="background:var(--card);border-radius:16px;padding:14px;border:1px solid var(--line);margin-top:20px"><summary>إعدادات المالك: إشعار تليجرام</summary>'+
-   '<p class="sub" style="margin-top:8px">بعد كل حفظ بيوصلك على تليجرام بيان المزرعة. المهندس مش محتاج يعمل حاجة. '+(S.tg?'<span class="pill pg">شغال</span>':'<span class="pill pn">مش متظبط</span>')+'</p>'+
+   '<p class="sub" style="margin-top:8px">بعد كل حفظ بيوصلك على تليجرام بيان المزرعة. المهندس مش محتاج يعمل حاجة. '+(S.tg?'<span class="pill pg" id="tgPill">شغال</span>':'<span class="pill pn" id="tgPill">مش متظبط</span>')+'</p>'+
    '<div class="g" style="grid-template-columns:1fr"><div><label for="tgTok">توكن البوت <small>من BotFather</small></label><input id="tgTok" type="password" autocomplete="off" placeholder="'+(S.tg?'متسجل، اكتب جديد لو عايز تغيّره':'')+'"></div>'+
    '<div><label for="tgChat">رقم الشات <small>ابعت أي رسالة للبوت الأول، وبعدين دوس «هات رقم الشات تلقائي»</small></label><input id="tgChat" inputmode="text" value="'+esc(S.tg&&S.tg.chatId||'')+'"></div>'+
    '<div class="row" style="margin:0"><button type="button" id="tgFind">هات رقم الشات تلقائي</button><button type="button" id="tgSave">احفظ وابعت تجربة</button></div>'+
@@ -417,7 +417,7 @@ function tgSave(){
   if(DEMO){m.textContent='في المعاينة مش بيتحفظ.';return;}
   tgSend(tok,chat,'✓ إشعارات يومية المزرعة اتظبطت. هيوصلك بيان كل مزرعة أول ما المهندس يحفظ.').then(function(){
     return db.ref(ROOT+'/notify/telegram').set({id:'telegram',token:tok,chatId:chat,_ts:Date.now()});
-  }).then(function(){S.tg={on:true,token:tok,chatId:chat};$('tgTok').value='';m.textContent='✓ اتحفظ، ووصلتك رسالة تجربة.';})
+  }).then(function(){S.tg={on:true,token:tok,chatId:chat};$('tgTok').value='';$('tgTok').placeholder='متسجل، اكتب جديد لو عايز تغيّره';var pl=$('tgPill');if(pl){pl.className='pill pg';pl.textContent='شغال';}m.textContent='✓ اتحفظ، ووصلتك رسالة تجربة.';})
    .catch(function(e){m.textContent='ما اتحفظش: '+e.message;});
 }
 
