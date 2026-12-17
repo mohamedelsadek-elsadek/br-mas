@@ -167,7 +167,21 @@ function afterLogin(r,email){
   if(['super','admin','farm'].indexOf(S.role)<0){fatal('الحساب ده للقراية بس، مينفعش يسجل يومية.');return;}
   loadIndex();
 }
-function fatal(m){$('app').innerHTML='<div class="ok r">'+esc(m)+'</div>';}
+function fatal(m){
+  if(S.user&&!DEMO)$('hdr').innerHTML='<span>'+esc(S.name)+'</span><button type="button" id="out">خروج</button>';
+  $('app').innerHTML='<div class="ok r">'+esc(m)+(S.user&&!DEMO?'<br><button class="btn" type="button" id="out2">خروج وادخل بحساب تاني</button>':'')+'</div>';
+}
+/* ليه مفيش دورة: عشان المالك يعرف الحساب مربوط بإيه */
+function whyNoCycle(){
+  var acc='الحساب «'+S.name+'»';
+  if(S.role==='farm'){
+    if(!S.farm)return acc+' مش مربوط بأي مزرعة. اربطه بمزرعة من صلاحيات الحسابات، أو ادخل بحساب المزرعة.';
+    var f=S.farms[S.farm];
+    if(!f)return acc+' مربوط بمزرعة كودها «'+S.farm+'» ومش لاقيها في البرنامج. لازم يتربط بالمزرعة الصح.';
+    return acc+' مربوط بـ«'+(f.name||S.farm)+'»، ومفيهاش دورة شغالة فيها فراخ متسكنة دلوقتي. لو المهندس في مزرعة تانية، ادخل بحساب المزرعة دي.';
+  }
+  return 'مفيش دورة شغالة فيها فراخ متسكنة في أي مزرعة.';
+}
 
 /* ---------- تحميل المزارع والدورات ---------- */
 function loadIndex(){
@@ -197,7 +211,7 @@ function pickDefault(){
   var saved='';try{saved=localStorage.getItem('eng_cycle')||'';}catch(e){}
   var hit=list.find(function(c){return c.id===saved;});
   S.cycleId=hit?hit.id:(list[0]?list[0].id:null);
-  if(!S.cycleId){fatal('مفيش دورة شغالة فيها فراخ متسكنة على حسابك.');return;}
+  if(!S.cycleId){fatal(whyNoCycle());return;}
   loadCycle();
 }
 function loadCycle(){
@@ -414,7 +428,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.mode){S.v.mode=b.dataset.mode;mark();render();return;}
   if(b.id==='go'){doSave();return;}
   if(b.id==='edit'){window.scrollTo({top:0});return;}
-  if(b.id==='out'){auth.signOut();return;}
+  if(b.id==='out'||b.id==='out2'){auth.signOut();return;}
   if(b.id==='tgFind'){tgFind();return;}
   if(b.id==='tgSave'){tgSave();return;}
   if(b.id==='copy'){var r=C.compute(D,S.v);
