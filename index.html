@@ -2263,6 +2263,7 @@ function renderDaily(){
  const cycOpts=cycles.map(c=>`<option value="${c.id}" ${c.id===dailyState.cycleId?'selected':''}>${c.status==='مغلقة'?'🔒 ':''}${esc(c.code)} — ${esc(c.breed||'')}${c.status==='مغلقة'?' (مغلقة)':''}</option>`).join('');
  let html=pageHead('📝','التقرير اليومي للمزرعة',
  'سجّل النافق والعلف والمياه كل 6 ساعات — ثم اقفل اليوم بالبيانات الكاملة');
+ html+=`<div style="margin:-6px 0 12px"><a class="btn-sec btn-xs" href="engineer.html" style="text-decoration:none">📱 شاشة المهندس المختصرة (يومية من الموبايل)</a></div>`;
  const lockFarm=(ME.role==='farm'&&ME.farm);
  const farmField=lockFarm
  ? `<div class="field"><label>🏠 المزرعة</label>
@@ -2418,6 +2419,7 @@ function renderDaily(){
  <div class="field"><label>🛢️ خزان مياه 2</label><input id="clW2" value="${close.water2??''}" placeholder="0"></div>
  </div>
  <div class="field"><label>📝 ملاحظات / تحصينات / معاملات</label><textarea id="clNotes" rows="2" placeholder="...">${esc(close.notes||'')}</textarea></div>
+ ${engExtrasHTML(houses,dayRecs,close)}
  <button class="btn btn-green" onclick="closeDay()">🔒 تقفيل اليوم وحفظ السجل</button>
  ${close.closed?`<span class="badge b-ok" style="margin-right:10px">اليوم مُقفل ✓</span>${(ME&&(ME.role==='super'||ME.role==='admin'))?`<button class="btn-sec btn-xs" style="margin-right:6px" onclick="reopenDay()">🔓 فتح اليوم (سوبر)</button>`:''}`:''}
  </div>`;
@@ -2427,6 +2429,22 @@ function renderDaily(){
  if(wEl)wEl.addEventListener('input',()=>updateVentGuide(cyc,age,remain));
 }
 let ventSeason='summer';
+function engExtrasHTML(houses,dayRecs,close){
+ /* 📱 خانات شاشة المهندس (engineer.html): بتتعرض هنا بس، والتقفيل من هنا مش بيمسحها */
+ const parts=[];
+ if(close.feedRem!=null&&close.feedRem!=='')parts.push('العلف المتبقي في المزرعة: <b>'+fmt(close.feedRem)+' كجم</b>'+(close.feedRemSrc==='count'?' (عدّ المهندس)':' (محسوب)'));
+ if(close.feedMode)parts.push('العلف: '+(close.feedMode==='bags'?'بالشكاير'+(close.bagKg?' ('+fmt(close.bagKg)+' كجم للشكارة)':''):'من السايلو (رصيد)'));
+ if(Number(close.gasIn)>0)parts.push('وارد جاز اليوم: <b>'+fmt(close.gasIn)+' لتر</b>');
+ if(close.tempOut!=null&&close.tempOut!=='')parts.push('الحرارة برّه: <b>'+esc(close.tempOut)+'</b>');
+ houses.forEach(h=>{
+  const r=dayRecs.find(d=>d.houseId===h.id&&(d.gasL!=null||d.floorTemp!=null));
+  if(!r)return;
+  const x=[];if(r.gasL!=null)x.push('جاز '+fmt(r.gasL)+' لتر');if(r.floorTemp!=null)x.push('حرارة الفرشة '+esc(r.floorTemp));
+  parts.push(esc(h.name)+': '+x.join('، '));
+ });
+ if(!parts.length)return '';
+ return `<div class="hint" style="margin:0 0 12px;padding:8px 10px;border:1px dashed var(--border,#ccc);border-radius:10px">📱 من شاشة المهندس${close._by?' · '+esc(String(close._by).replace(/^شاشة المهندس · /,'')):''}<br>${parts.join(' · ')}</div>`;
+}
 function ventGuideCard(cyc,age,remain,weightG){
  const birds=remain||cyclePlaced(cyc)||0;
  return `<div class="card" id="ventCard"><div class="card-title">🌬️ دليل التهوية والحرارة المرجعي

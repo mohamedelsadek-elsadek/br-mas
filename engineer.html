@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10264a">
+<title>يومية المزرعة · شاشة المهندس</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--navy:light-dark(#10264a,#0a1830);--bg:light-dark(#10264a,#07111f);
+--card:light-dark(#fbf5e6,#1b2a40);--ink:light-dark(#1a1f2b,#f1ead8);--mute:light-dark(#5c6272,#b8b2a2);
+--em:light-dark(#0f7a56,#1f9b70);--gold:light-dark(#c99a1e,#e0b43c);--line:light-dark(#e3d8bd,#30425e);
+--in:light-dark(#ffffff,#0f1d31);--red:light-dark(#b42318,#ff7b6e)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 Cairo,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;padding:16px max(16px,4vw) 12px;border-bottom:4px solid var(--gold)}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.15;margin:0 0 4px;font-weight:800}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:16px}
+.meta button{background:transparent;border:1px solid #fff6;color:#fff;border-radius:10px;font:600 14px Cairo,sans-serif;padding:2px 10px;cursor:pointer}
+.pill{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:700;font-size:15px}
+.pg{background:#d9f2e6;color:#0b5c40}.pa{background:#fde9c4;color:#7a4500}.pr{background:#fbd6d2;color:#8a1c12}.pn{background:#e6ebf3;color:#24324a}
+.demo{background:var(--gold);color:#10264a}
+main{max-width:760px;margin:0 auto;padding:14px max(12px,3vw) 40px}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.pick button{flex:1 1 140px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 16px Cairo,sans-serif;cursor:pointer}
+.pick button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+section.c{background:var(--card);border-radius:16px;padding:14px;margin:0 0 14px;border:1px solid var(--line)}
+section.c h2{margin:0 0 4px;font-size:24px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.sub{color:var(--mute);font-size:15px;margin:0 0 10px}
+.lite{color:#d9d2c0}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:420px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+label{display:block;font-weight:700;font-size:16px}
+label small{font-weight:400;color:var(--mute);font-size:13px}
+input,textarea,select{width:100%;font:700 22px Cairo,sans-serif;padding:8px 10px;min-height:54px;border-radius:12px;border:2px solid var(--line);background:var(--in);color:var(--ink);text-align:center}
+select{font-size:18px}
+input[type=date]{font-size:18px}
+textarea{font-size:17px;font-weight:400;text-align:start;min-height:70px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+input.bad{border-color:var(--red)}
+.step{display:grid;grid-template-columns:54px minmax(0,1fr) 54px;gap:6px}
+.step button{min-height:54px;border-radius:12px;border:0;background:var(--navy);color:#fff;font:800 28px Cairo,sans-serif;cursor:pointer}
+.seg{display:flex;gap:6px;margin:0 0 10px}
+.seg button{flex:1;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--in);color:var(--ink);font:700 16px Cairo,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.calc{margin-top:10px;padding:8px 10px;border-radius:10px;background:light-dark(#efe6cd,#14233a);font-size:16px}
+.calc b{font-size:19px}
+.go{display:block;width:100%;min-height:68px;border:0;border-radius:16px;background:var(--gold);color:#10264a;font:800 26px Cairo,sans-serif;cursor:pointer;margin:6px 0 12px;position:sticky;bottom:10px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.go.done{background:var(--em);color:#fff}
+.go:disabled{opacity:.75;cursor:wait}
+.btn{min-height:52px;border-radius:12px;border:0;background:var(--gold);color:#10264a;font:800 19px Cairo,sans-serif;cursor:pointer;padding:0 16px;width:100%}
+.ok{border-radius:14px;padding:12px 14px;margin:0 0 14px;font-weight:800;font-size:20px}
+.ok.y{background:#d9f2e6;color:#0b5c40;border:3px solid #0f7a56}.ok.n{background:#fde9c4;color:#7a4500;border:3px solid #c99a1e}.ok.r{background:#fbd6d2;color:#8a1c12;border:3px solid #b42318}
+.ok small{display:block;font-weight:600;font-size:15px}
+.ok button{margin-top:8px}
+.sheet{background:var(--card);border-radius:16px;padding:14px;border:3px solid var(--gold)}
+.sheet h2{margin:0;font-size:26px}
+.wrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th{background:var(--em);color:#fff;padding:8px 6px;font-weight:700}
+td{padding:8px 6px;border:1px solid var(--line);text-align:center;font-weight:700}
+td:first-child{background:light-dark(#e7dcbf,#243652)}
+tr.tot td{background:light-dark(#f3e3ad,#3a3320)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.kv div{background:var(--in);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.kv span{display:block;color:var(--mute);font-size:14px}
+.kv b{font-size:21px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row button{flex:1 1 160px;min-height:50px;border-radius:12px;border:2px solid var(--navy);background:transparent;color:var(--ink);font:700 17px Cairo,sans-serif;cursor:pointer}
+.warn{margin:6px 0 0;padding:0;list-style:none}
+.warn li{margin:4px 0}
+.err{color:var(--red);font-weight:700;min-height:1.5em}
+.foot{color:#d9d2c0;font-size:14px;text-align:center;margin-top:16px}
+details.c summary{cursor:pointer;font-weight:800;font-size:19px}
+@media(max-width:600px){table{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">يومية المزرعة</h1>
+  <div class="meta" id="hdr"></div>
+</header>
+<main id="app"><p class="lite">بيحمّل…</p></main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
+<script src="sync2.js"></script>
+<script src="engineer-core.js"></script>
+<script>
+/* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
+   لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
+   العلف: البادي بالشكاير، وبعد كده رصيد: المتبقي امبارح + الوارد − المتبقي النهارده، ويتقسم على العنابر بعدد الفراخ. */
+(function(){
+'use strict';
+var FIREBASE_CONFIG={apiKey:"AIzaSyAA6vTOsdSHD-5WQRxgyK8kf1KanJ0uX6E",authDomain:"br-mas.firebaseapp.com",
+  databaseURL:"https://br-mas-default-rtdb.europe-west1.firebasedatabase.app",projectId:"br-mas"};
+var ROOT='erp2';
+var DEMO=window.ENG_DEMO||null;          /* نسخة المعاينة: بيانات ثابتة ومفيش كتابة */
+var $=function(i){return document.getElementById(i);};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
+var C=window.EngCore;
+
+/* ---------- الحالة ---------- */
+var S={user:null,role:null,farm:null,name:'',roster:[],
+  farms:{},cycles:[],data:null,cycleId:null,date:C.todayCairo(),
+  v:{},saved:false,dirty:false,at:'',saving:false,err:'',tg:null,tgNote:'',confirmLow:false};
+var db=null,auth=null,S2=null;
+
+function draftKey(){return 'eng_draft_'+S.cycleId+'_'+S.date;}
+function keepDraft(){try{localStorage.setItem(draftKey(),JSON.stringify(S.v));}catch(e){}}
+function dropDraft(){try{localStorage.removeItem(draftKey());}catch(e){}}
+
+/* ---------- الدخول ---------- */
+function boot(){
+  if(DEMO){
+    S.user='demo';S.role='admin';S.name='معاينة';
+    S.farms=DEMO.farms;S.cycles=DEMO.cycles;S.tg={on:true};
+    S.date=DEMO.today||S.date;
+    pickDefault();return;
+  }
+  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();auth=firebase.auth();
+    S2=window.Sync2.create({db:db,auth:auth,root:ROOT});}
+  catch(e){fatal('مش قادر يوصل للسيرفر: '+e.message);return;}
+  fetch('login-users.json?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;})
+   .then(function(j){S.roster=j?window.Sync2.parseRoster(j):[];}).catch(function(){})
+   .then(function(){
+     auth.onAuthStateChanged(function(u){
+       if(!u){showLogin();return;}
+       S2.restore(u).then(function(r){
+         if(!r.ok){showLogin('الحساب ده مالوش صلاحية على البرنامج');return;}
+         afterLogin(r,u.email);
+       });
+     });
+   });
+}
+function showLogin(msg){
+  $('title').textContent='يومية المزرعة';
+  $('hdr').innerHTML='<span>ادخل بحساب br-mas بتاعك</span>';
+  var opts=S.roster.map(function(u){return '<option value="'+esc(u.username)+'">'+esc(u.name)+'</option>';}).join('');
+  var last='';try{last=localStorage.getItem('eng_last_user')||'';}catch(e){}
+  $('app').innerHTML='<section class="c"><h2>الدخول</h2><div class="g" style="grid-template-columns:1fr">'+
+   '<div><label for="lu">الحساب</label>'+(opts?'<select id="lu">'+opts+'</select>':'<input id="lu" inputmode="text" autocomplete="username">')+'</div>'+
+   '<div><label for="lp">كلمة السر</label><input id="lp" type="password" autocomplete="current-password"></div>'+
+   '<button class="btn" id="lgo" type="button">دخول</button><p class="err" id="lerr">'+esc(msg||'')+'</p></div></section>';
+  if(last&&$('lu'))$('lu').value=last;
+  $('lgo').onclick=function(){
+    var u=$('lu').value.trim(),p=$('lp').value;
+    if(!u||!p){$('lerr').textContent='اختار الحساب واكتب كلمة السر';return;}
+    $('lerr').textContent='بيتأكد…';
+    S2.signIn({username:u},p).then(function(r){
+      if(!r.ok){$('lerr').textContent='الحساب أو كلمة السر غلط';return;}
+      try{localStorage.setItem('eng_last_user',u);}catch(e){}
+      /* onAuthStateChanged هيكمل */
+    });
+  };
+}
+function afterLogin(r,email){
+  S.user=r.uid;S.role=r.role;S.farm=r.farm;
+  var un=String(email||'').split('@')[0];
+  var ro=S.roster.find(function(x){return x.username===un;});
+  S.name=ro?ro.name:un;
+  if(['super','admin','farm'].indexOf(S.role)<0){fatal('الحساب ده للقراية بس، مينفعش يسجل يومية.');return;}
+  loadIndex();
+}
+function fatal(m){$('app').innerHTML='<div class="ok r">'+esc(m)+'</div>';}
+
+/* ---------- تحميل المزارع والدورات ---------- */
+function loadIndex(){
+  $('app').innerHTML='<p class="lite">بيجيب المزارع…</p>';
+  var pF=S.role==='farm'?db.ref(ROOT+'/farms/'+S.farm).once('value').then(function(s){var o={};if(s.val())o[S.farm]=Object.assign({id:S.farm},s.val());return o;})
+                        :db.ref(ROOT+'/farms').once('value').then(function(s){return s.val()||{};});
+  var pC=S.role==='farm'?db.ref(ROOT+'/cycles').orderByChild('farmId').equalTo(S.farm).once('value')
+                        :db.ref(ROOT+'/cycles').once('value');
+  var pT=db.ref(ROOT+'/notify/telegram').once('value').then(function(s){return s.val();}).catch(function(){return null;});
+  Promise.all([pF,pC,pT]).then(function(a){
+    S.farms=a[0];
+    var cv=a[1].val()||{};
+    S.cycles=Object.keys(cv).map(function(k){return Object.assign({id:k},cv[k]);});
+    var t=a[2];S.tg=(t&&t.token&&t.chatId&&!t._del)?{on:true,token:t.token,chatId:t.chatId}:null;
+    pickDefault();
+  }).catch(function(e){fatal('مش قادر يقرا المزارع: '+e.message);});
+}
+function activeCycles(){
+  return S.cycles.filter(function(c){
+    if(!c||c._del||c.status==='مغلقة')return false;
+    if(S.role==='farm'&&String(c.farmId||c.farm)!==String(S.farm))return false;
+    return C.placedTotal(c)>0&&S.farms[c.farmId||c.farm];
+  }).sort(function(a,b){return String(b.startDate).localeCompare(String(a.startDate));});
+}
+function pickDefault(){
+  var list=activeCycles();
+  var saved='';try{saved=localStorage.getItem('eng_cycle')||'';}catch(e){}
+  var hit=list.find(function(c){return c.id===saved;});
+  S.cycleId=hit?hit.id:(list[0]?list[0].id:null);
+  if(!S.cycleId){fatal('مفيش دورة شغالة فيها فراخ متسكنة على حسابك.');return;}
+  loadCycle();
+}
+function loadCycle(){
+  var cyc=S.cycles.find(function(c){return c.id===S.cycleId;});
+  var fid=String(cyc.farmId||cyc.farm);
+  try{localStorage.setItem('eng_cycle',cyc.id);}catch(e){}
+  S.saved=false;S.dirty=false;S.err='';S.tgNote='';S.confirmLow=false;
+  if(DEMO){S.data=DEMO.rows[cyc.id];ready();return;}
+  $('app').innerHTML='<p class="lite">بيجيب بيانات المزرعة…</p>';
+  var q=function(coll){return db.ref(ROOT+'/'+coll).orderByChild('farmId').equalTo(fid).once('value').then(function(s){
+    var v=s.val()||{};return Object.keys(v).map(function(k){return Object.assign({id:k},v[k]);}).filter(function(r){return r._del==null&&r.cycleId===cyc.id;});});};
+  Promise.all([q('daily'),q('feedMoves'),q('sales'),q('birdMoves')]).then(function(a){
+    S.data={daily:a[0],feedMoves:a[1],sales:a[2],birdMoves:a[3]};ready();
+  }).catch(function(e){fatal('مش قادر يقرا بيانات المزرعة: '+e.message);});
+}
+
+/* ---------- تجهيز اليوم ---------- */
+var D=null; /* نتيجة EngCore.prepare */
+function ready(){
+  var cyc=S.cycles.find(function(c){return c.id===S.cycleId;});
+  var farm=S.farms[cyc.farmId||cyc.farm];
+  D=C.prepare(cyc,farm,S.data,S.date);
+  S.v=C.initialValues(D);
+  var dr=null;try{dr=JSON.parse(localStorage.getItem(draftKey())||'null');}catch(e){}
+  if(dr&&typeof dr==='object'){Object.assign(S.v,dr);S.dirty=true;S.restored=true;}else S.restored=false;
+  S.saved=!!D.farmRow&&!S.restored;
+  render();
+}
+
+/* ---------- العرض ---------- */
+function val(k){return S.v[k]==null?'':S.v[k];}
+function inp(id,label,opt){
+  opt=opt||{};var v=val(id);
+  var lab='<label for="'+id+'">'+label+(opt.hint?' <small>'+opt.hint+'</small>':'')+'</label>';
+  if(opt.step)return '<div>'+lab+'<div class="step"><button type="button" data-s="'+id+'" data-d="1" aria-label="زوّد">+</button><input id="'+id+'" inputmode="numeric" value="'+esc(v)+'"><button type="button" data-s="'+id+'" data-d="-1" aria-label="قلّل">−</button></div></div>';
+  if(opt.area)return '<div style="grid-column:1/-1">'+lab+'<textarea id="'+id+'">'+esc(v)+'</textarea></div>';
+  return '<div>'+lab+'<input id="'+id+'" inputmode="'+(opt.text?'text':'decimal')+'" value="'+esc(v)+'"></div>';
+}
+function render(){
+  var cyc=D.cyc,farm=D.farm,list=activeCycles();
+  $('title').textContent=farm.name||'يومية المزرعة';
+  $('hdr').innerHTML='<span>'+esc(C.dayName(S.date))+' '+esc(C.dmy(S.date))+' · عمر '+D.age+' يوم</span>'+
+    (DEMO?'<span class="pill demo">معاينة: مش بتسجل حاجة</span>':'<span>'+esc(S.name)+'</span><button type="button" id="out">خروج</button>');
+  var h='';
+  if(list.length>1)h+='<div class="pick">'+list.map(function(c){var f=S.farms[c.farmId||c.farm]||{};
+     return '<button type="button" data-cyc="'+c.id+'" aria-pressed="'+(c.id===S.cycleId)+'">'+esc(f.name||c.code)+'</button>';}).join('')+'</div>';
+  h+='<section class="c"><div class="g"><div><label for="dt">يوم</label><input type="date" id="dt" value="'+S.date+'" max="'+C.todayCairo()+'"></div>'+
+     '<div><label>الحالة</label><p style="margin:10px 0 0">'+(D.farmRow?'<span class="pill pg">اليوم ده متسجل، بتعدّل عليه</span>':'<span class="pill pn">يوم جديد</span>')+'</p></div></div>'+
+     (D.otherShifts?'<p class="sub" style="margin-top:8px">فيه فترات تانية متسجلة لليوم ده من البرنامج الكبير، الشاشة دي بتعدّل الفترة الأولى بس.</p>':'')+
+     (S.restored?'<p class="sub" style="margin-top:8px">رجّعتلك آخر حاجة كتبتها ومااتحفظتش.</p>':'')+'</section>';
+  var bags=val('mode')==='bags';
+  h+=D.houses.map(function(x){
+    return '<section class="c"><h2>'+esc(x.name)+'<span class="pill pn">الموجود '+C.fmt(x.aliveStart)+'</span></h2><div class="g">'+
+      inp(x.id+'_dead','النافق',{step:1})+inp(x.id+'_culls','الإعدام',{step:1})+
+      (bags?inp(x.id+'_bags','العلف',{hint:'شكاير'}):'')+
+      inp(x.id+'_w','الوزن',{hint:'جرام'+(x.lastW?' · امبارح '+C.fmt(x.lastW):'')})+
+      inp(x.id+'_gas','جاز العنبر',{hint:'لتر، لو متاح'})+
+      inp(x.id+'_floor','حرارة الفرشة',{hint:'لو متاحة'})+
+      '</div>'+(bags?'':'<p class="sub" style="margin:8px 0 0">علف العنبر بيتحسب لوحده من المتبقي في المزرعة، ويتقسم على العنابر حسب العدد.</p>')+'</section>';
+  }).join('');
+  h+='<section class="c"><h2>المزرعة كلها</h2><p class="sub">العلف</p>'+
+    '<div class="seg"><button type="button" data-mode="bags" aria-pressed="'+bags+'">بادي بالشكاير</button><button type="button" data-mode="stock" aria-pressed="'+(!bags)+'">من السايلو (رصيد)</button></div>'+
+    '<div class="g">'+inp('fin','وارد علف النهارده',{hint:'كجم'+(D.feedInOthers?' · غير '+C.fmt(D.feedInOthers)+' متسجلين':'')})+
+    (bags?inp('bagKg','وزن الشكارة',{hint:'كجم'}):inp('frem','العلف المتبقي في المزرعة',{hint:'كجم'}))+'</div>'+
+    '<div class="calc" id="fcalc"></div>'+
+    '<p class="sub" style="margin-top:12px">الجاز</p><div class="g">'+inp('gin','وارد جاز النهارده',{hint:'لتر'})+inp('grem','المتبقي في التانك',{hint:'لتر'})+'</div>'+
+    '<div class="calc" id="gcalc"></div>'+
+    '<p class="sub" style="margin-top:12px">الجو</p><div class="g g3">'+inp('temp','حرارة العنبر دلوقتي')+inp('thi','أعلى حرارة')+inp('tlo','أقل حرارة')+
+     inp('hum','الرطوبة %')+inp('tout','الحرارة برّه',{hint:'لو متاحة'})+'</div>'+
+    '<p class="sub" style="margin-top:12px">المية والعمال</p><div class="g g3">'+inp('w1','خزان 1',{text:1})+inp('w2','خزان 2',{text:1})+inp('wat','المية',{hint:'لتر'})+
+     inp('workers','العمال')+inp('vac','أجازات')+inp('drink','السقايات')+inp('note','ملاحظات (دوا، تحصين، أي حاجة)',{area:1})+'</div></section>';
+  h+='<div id="ok" aria-live="polite"></div><button class="go" id="go" type="button">حفظ</button><div id="sheetBox"></div>';
+  if(S.role==='super'||S.role==='admin')h+=ownerBox();
+  h+='<p class="foot">الأرقام بتتسجل في br-mas في نفس مكان التقرير اليومي.</p>';
+  $('app').innerHTML=h;
+  calc();okbox();if(S.saved)sheet();
+}
+function ownerBox(){
+  return '<details class="c" style="background:var(--card);border-radius:16px;padding:14px;border:1px solid var(--line);margin-top:20px"><summary>إعدادات المالك: إشعار تليجرام</summary>'+
+   '<p class="sub" style="margin-top:8px">بعد كل حفظ بيوصلك على تليجرام بيان المزرعة. المهندس مش محتاج يعمل حاجة. '+(S.tg?'<span class="pill pg">شغال</span>':'<span class="pill pn">مش متظبط</span>')+'</p>'+
+   '<div class="g" style="grid-template-columns:1fr"><div><label for="tgTok">توكن البوت <small>من BotFather</small></label><input id="tgTok" type="password" autocomplete="off" placeholder="'+(S.tg?'متسجل، اكتب جديد لو عايز تغيّره':'')+'"></div>'+
+   '<div><label for="tgChat">رقم الشات <small>ابعت أي رسالة للبوت الأول، وبعدين دوس «هات الرقم»</small></label><input id="tgChat" inputmode="text" value="'+esc(S.tg&&S.tg.chatId||'')+'"></div>'+
+   '<div class="row" style="margin:0"><button type="button" id="tgFind">هات الرقم</button><button type="button" id="tgSave">احفظ وابعت تجربة</button></div>'+
+   '<p class="err" id="tgMsg" aria-live="polite"></p></div></details>';
+}
+function g(id){return S.v[id]==null?'':S.v[id];}
+function calc(){
+  var r=C.compute(D,S.v),fc=$('fcalc'),gc=$('gcalc');
+  if(fc)fc.innerHTML=r.mode==='stock'
+   ?'المتبقي امبارح '+C.fmt(r.prevRem)+(r.prevRemSrc==='count'?'':' <small>(من الحسابات)</small>')+' + الوارد '+C.fmt(r.feedInToday)+' − المتبقي النهارده '+C.fmt(r.rem)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b>'+(r.used>0?' · '+C.fmt(r.gpbAll)+' جم/طائر':'')
+   :'الشكاير × '+C.fmt(r.bagKg)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b> · المتبقي في المزرعة <b>'+C.fmt(r.rem)+' كجم</b>';
+  if(gc)gc.innerHTML=(r.grem==null?'اكتب المتبقي في التانك':'المتبقي امبارح '+C.fmt(r.prevGasRem)+' + الوارد '+C.fmt(r.gin)+' − المتبقي '+C.fmt(r.grem)+' = <b>'+C.fmt(r.gasUsed)+' لتر</b>')+
+   (r.gasHouses>0&&r.grem!=null?(Math.abs(r.gasUsed-r.gasHouses)>50?' <span class="pill pa">مجموع العنابر '+C.fmt(r.gasHouses)+' لتر، مش مطابق</span>':' <span class="pill pg">مطابق لمجموع العنابر</span>'):'');
+}
+function okbox(){
+  var o=$('ok'),b=$('go');if(!o)return;
+  b.disabled=S.saving;
+  if(S.saving){o.className='ok n';o.innerHTML=S.slow?'لسه بيبعت، النت ضعيف<small>سيب الصفحة مفتوحة لحد ما يقولك اتحفظ.</small>':'بيحفظ…';b.textContent='بيحفظ…';b.className='go';return;}
+  if(S.err){o.className='ok r';o.innerHTML='ما اتحفظش<small>'+esc(S.err)+'</small>';b.textContent='جرّب تحفظ تاني';b.className='go';return;}
+  if(S.warnNeed){o.className='ok n';o.innerHTML=S.warnNeed+'<small>لو الأرقام صح دوس «احفظ برضه».</small>';b.textContent='احفظ برضه';b.className='go';return;}
+  if(!S.saved){o.innerHTML='';o.className='';b.textContent='حفظ';b.className='go';return;}
+  if(S.dirty){o.className='ok n';o.innerHTML='فيه تعديل لسه ما اتحفظش<small>دوس «حفظ التعديل» تحت.</small>';b.textContent='حفظ التعديل';b.className='go';return;}
+  o.className='ok y';o.innerHTML='✓ اتحفظت بيانات '+(S.date===C.todayCairo()?'النهارده':'يوم '+esc(C.dmy(S.date)))+'<small>'+esc(D.farm.name)+(S.at?' · الساعة '+esc(S.at):'')+'. البيان تحت.'+(S.tgNote?' '+esc(S.tgNote):'')+'</small>';
+  b.textContent='✓ اتحفظ';b.className='go done';
+}
+function mark(){S.warnNeed='';S.confirmLow=false;if(S.saved)S.dirty=true;S.err='';keepDraft();okbox();}
+function pill(p){return p>0.2?'pr':p>0.1?'pa':'pg';}
+function sheet(){
+  var r=C.compute(D,S.v),box=$('sheetBox');if(!box)return;
+  var warns=C.warnings(D,r).map(function(w){return '<li><span class="pill '+w.c+'">'+esc(w.t)+'</span> '+esc(w.m)+'</li>';});
+  var tot=r.tot;
+  box.innerHTML='<div class="sheet"><h2>بيان '+esc(D.farm.name)+'</h2>'+
+   '<p class="sub" style="margin:2px 0 0">'+esc(C.dayName(S.date))+' '+esc(C.dmy(S.date))+' · عمر '+D.age+' يوم</p>'+
+   '<div class="wrap"><table><tr><th>العنبر</th><th>نافق</th><th>تراكمي</th><th>%</th><th>الموجود</th><th>علف كجم</th><th>جم/طائر</th><th>الوزن</th><th>جاز لتر</th></tr>'+
+   r.rows.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+C.fmt(x.dead)+(x.cul?' +'+C.fmt(x.cul)+' إعدام':'')+'</td><td>'+C.fmt(x.cum)+'</td><td><span class="pill '+pill(x.pct)+'">'+x.cumPct.toFixed(2)+'</span></td><td>'+C.fmt(x.now)+'</td><td>'+C.fmt(x.feed)+'</td><td>'+C.fmt(x.gpb)+'</td><td>'+(x.w?C.fmt(x.w)+(x.lastW?' <small>('+(x.w-x.lastW>=0?'+':'')+C.fmt(x.w-x.lastW)+')</small>':''):'-')+'</td><td>'+(x.gas==null?'-':C.fmt(x.gas))+'</td></tr>';}).join('')+
+   (r.rows.length>1?'<tr class="tot"><td>الإجمالي</td><td>'+C.fmt(tot.dead)+'</td><td>'+C.fmt(tot.cum)+'</td><td>'+(tot.cum/Math.max(D.placed,1)*100).toFixed(2)+'</td><td>'+C.fmt(tot.now)+'</td><td>'+C.fmt(tot.feed)+'</td><td>'+C.fmt(r.gpbAll)+'</td><td>'+(r.avgW?C.fmt(r.avgW):'')+'</td><td>'+(tot.gas?C.fmt(tot.gas):'-')+'</td></tr>':'')+
+   '</table></div><div class="kv">'+
+   '<div><span>إجمالي العلف الوارد</span><b>'+C.fmt(r.feedInCum)+'</b> كجم</div>'+
+   '<div><span>المستهلك لحد النهارده</span><b>'+C.fmt(r.usedCum)+'</b> كجم</div>'+
+   '<div><span>العلف المتبقي</span><b>'+C.fmt(r.rem)+'</b> كجم</div>'+
+   '<div><span>يكفي تقريبا</span><b>'+(r.days?r.days.toFixed(1):'-')+'</b> يوم</div>'+
+   '<div><span>الجاز النهارده</span><b>'+(r.grem==null?'-':C.fmt(r.gasUsed))+'</b> لتر</div>'+
+   '<div><span>الجاز المتبقي</span><b>'+(r.grem==null?'-':C.fmt(r.grem))+'</b> لتر</div>'+
+   '<div><span>حرارة العنبر'+(String(g('tout')).trim()?' / برّه':'')+'</span><b>'+esc(g('tlo'))+'–'+esc(g('thi'))+(String(g('tout')).trim()?' / '+esc(g('tout')):'')+'</b></div>'+
+   '<div><span>الرطوبة · المية</span><b>'+esc(g('hum'))+'% · '+C.fmt(C.n(g('wat')))+'</b></div></div>'+
+   (warns.length?'<ul class="warn">'+warns.join('')+'</ul>':'<p><span class="pill pg">مفيش تنبيهات</span></p>')+
+   '<div class="row"><button type="button" id="copy">انسخ البيان للواتساب</button><button type="button" id="edit">عدّل</button></div><p class="sub" id="cnote" aria-live="polite"></p></div>';
+}
+
+/* ---------- الحفظ ---------- */
+function doSave(){
+  if(S.saving)return;
+  if(S.saved&&!S.dirty){$('ok').scrollIntoView({block:'center'});return;}
+  var bad=C.validate(D,S.v);
+  document.querySelectorAll('input.bad').forEach(function(e){e.classList.remove('bad');});
+  if(bad.length){bad.forEach(function(b){var e=$(b.id);if(e)e.classList.add('bad');});
+    S.err=bad[0].m;okbox();var e0=$(bad[0].id);if(e0)e0.focus();return;}
+  var r=C.compute(D,S.v);
+  if(!S.confirmLow){var w=C.blockers(D,r);if(w){S.warnNeed=w;S.confirmLow=true;okbox();$('ok').scrollIntoView({block:'center'});return;}}
+  S.warnNeed='';
+  var who=S.name||'';
+  var plan=C.buildWrites(D,S.v,{by:'شاشة المهندس · '+who,now:Date.now(),uid:C.uid});
+  S.saving=true;S.err='';S.slow=false;okbox();
+  var slowT=setTimeout(function(){S.slow=true;okbox();},12000);
+  var p=DEMO?new Promise(function(res){setTimeout(res,600);}):db.ref(ROOT).update(plan.paths);
+  var wasEdit=!!D.farmRow;
+  p.then(function(){
+    clearTimeout(slowT);S.saving=false;S.saved=true;S.dirty=false;
+    S.at=new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
+    dropDraft();
+    C.applyWrites(S.data,plan);
+    var keep=S.v;D=C.prepare(D.cyc,D.farm,S.data,S.date);S.v=keep;
+    S.tgNote='';okbox();sheet();
+    $('ok').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+    notify(r,wasEdit);
+  }).catch(function(e){
+    clearTimeout(slowT);S.saving=false;
+    var m=String(e&&e.message||e);
+    S.err=/permission/i.test(m)?'الحساب ده مالوش صلاحية يسجل في المزرعة دي. كلّم دكتور محمد.':'حصلت مشكلة: '+m+'. الأرقام لسه محفوظة على الموبايل.';
+    okbox();
+  });
+}
+function notify(r,wasEdit){
+  if(!S.tg)return;
+  var text=C.sheetText(D,S.v,r,S.date)+(wasEdit?'\n(تعديل)':'')+'\n— '+(S.name||'');
+  if(DEMO){S.tgNote='وكان هيتبعتلك إشعار تليجرام.';okbox();return;}
+  tgSend(S.tg.token,S.tg.chatId,text).then(function(){S.tgNote='واتبعت إشعار تليجرام.';okbox();})
+   .catch(function(){S.tgNote='(إشعار التليجرام ما اتبعتش، بس الحفظ تمام)';okbox();});
+}
+function tgSend(token,chat,text){
+  var b=new URLSearchParams();b.set('chat_id',chat);b.set('text',text);
+  return fetch('https://api.telegram.org/bot'+encodeURIComponent(token)+'/sendMessage',{method:'POST',body:b})
+   .then(function(r){return r.json();}).then(function(j){if(!j.ok)throw new Error(j.description||'telegram');return j;});
+}
+function tgFind(){
+  var tok=$('tgTok').value.trim()||(S.tg&&S.tg.token)||'';var m=$('tgMsg');
+  if(!tok){m.textContent='اكتب توكن البوت الأول';return;}
+  m.textContent='بيدوّر…';
+  fetch('https://api.telegram.org/bot'+encodeURIComponent(tok)+'/getUpdates').then(function(r){return r.json();}).then(function(j){
+    if(!j.ok)throw new Error(j.description||'');
+    var ups=(j.result||[]).filter(function(u){return u.message&&u.message.chat;});
+    if(!ups.length){m.textContent='مفيش رسايل. ابعت أي حاجة للبوت من تليجرام وجرّب تاني.';return;}
+    var c=ups[ups.length-1].message.chat;$('tgChat').value=String(c.id);
+    m.textContent='لقيت شات: '+(c.first_name||c.title||c.username||c.id)+'. دوس «احفظ وابعت تجربة».';
+  }).catch(function(e){m.textContent='التوكن مش شغال: '+e.message;});
+}
+function tgSave(){
+  var tok=$('tgTok').value.trim()||(S.tg&&S.tg.token)||'',chat=$('tgChat').value.trim(),m=$('tgMsg');
+  if(!tok||!chat){m.textContent='محتاج التوكن ورقم الشات';return;}
+  m.textContent='بيبعت تجربة…';
+  if(DEMO){m.textContent='في المعاينة مش بيتحفظ.';return;}
+  tgSend(tok,chat,'✓ إشعارات يومية المزرعة اتظبطت. هيوصلك بيان كل مزرعة أول ما المهندس يحفظ.').then(function(){
+    return db.ref(ROOT+'/notify/telegram').set({id:'telegram',token:tok,chatId:chat,_ts:Date.now()});
+  }).then(function(){S.tg={on:true,token:tok,chatId:chat};$('tgTok').value='';m.textContent='✓ اتحفظ، ووصلتك رسالة تجربة.';})
+   .catch(function(e){m.textContent='ما اتحفظش: '+e.message;});
+}
+
+/* ---------- الأحداث ---------- */
+document.addEventListener('input',function(e){
+  var t=e.target;if(!t.id||!D)return;
+  if(t.id==='dt'||t.id.indexOf('tg')===0||t.id==='lu'||t.id==='lp')return;
+  S.v[t.id]=t.value;t.classList.remove('bad');calc();mark();if(S.saved)sheet();
+});
+document.addEventListener('change',function(e){
+  if(e.target.id==='dt'&&e.target.value){
+    if(S.dirty&&!confirmSwitch())return;S.date=e.target.value;ready();}
+});
+function confirmSwitch(){return true;} /* المسودة بتتحفظ على الموبايل، فالتنقل آمن */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cyc){S.cycleId=b.dataset.cyc;loadCycle();return;}
+  if(b.dataset.s){var i=$(b.dataset.s);i.value=Math.max(0,C.n(i.value)+C.n(b.dataset.d));S.v[i.id]=i.value;calc();mark();if(S.saved)sheet();return;}
+  if(b.dataset.mode){S.v.mode=b.dataset.mode;mark();render();return;}
+  if(b.id==='go'){doSave();return;}
+  if(b.id==='edit'){window.scrollTo({top:0});return;}
+  if(b.id==='out'){auth.signOut();return;}
+  if(b.id==='tgFind'){tgFind();return;}
+  if(b.id==='tgSave'){tgSave();return;}
+  if(b.id==='copy'){var r=C.compute(D,S.v);
+    navigator.clipboard.writeText(C.sheetText(D,S.v,r,S.date)).then(function(){$('cnote').textContent='اتنسخ. افتح جروب الواتساب واعمل لصق.';})
+     .catch(function(){$('cnote').textContent='النسخ مش متاح هنا.';});}
+});
+boot();
+})();
+</script>
+</body>
+</html>
