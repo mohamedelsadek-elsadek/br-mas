@@ -293,8 +293,8 @@ function ownerBox(){
   return '<details class="c" style="background:var(--card);border-radius:16px;padding:14px;border:1px solid var(--line);margin-top:20px"><summary>إعدادات المالك: إشعار تليجرام</summary>'+
    '<p class="sub" style="margin-top:8px">بعد كل حفظ بيوصلك على تليجرام بيان المزرعة. المهندس مش محتاج يعمل حاجة. '+(S.tg?'<span class="pill pg">شغال</span>':'<span class="pill pn">مش متظبط</span>')+'</p>'+
    '<div class="g" style="grid-template-columns:1fr"><div><label for="tgTok">توكن البوت <small>من BotFather</small></label><input id="tgTok" type="password" autocomplete="off" placeholder="'+(S.tg?'متسجل، اكتب جديد لو عايز تغيّره':'')+'"></div>'+
-   '<div><label for="tgChat">رقم الشات <small>ابعت أي رسالة للبوت الأول، وبعدين دوس «هات الرقم»</small></label><input id="tgChat" inputmode="text" value="'+esc(S.tg&&S.tg.chatId||'')+'"></div>'+
-   '<div class="row" style="margin:0"><button type="button" id="tgFind">هات الرقم</button><button type="button" id="tgSave">احفظ وابعت تجربة</button></div>'+
+   '<div><label for="tgChat">رقم الشات <small>ابعت أي رسالة للبوت الأول، وبعدين دوس «هات رقم الشات تلقائي»</small></label><input id="tgChat" inputmode="text" value="'+esc(S.tg&&S.tg.chatId||'')+'"></div>'+
+   '<div class="row" style="margin:0"><button type="button" id="tgFind">هات رقم الشات تلقائي</button><button type="button" id="tgSave">احفظ وابعت تجربة</button></div>'+
    '<p class="err" id="tgMsg" aria-live="polite"></p></div></details>';
 }
 function g(id){return S.v[id]==null?'':S.v[id];}
@@ -382,25 +382,36 @@ function notify(r,wasEdit){
   tgSend(S.tg.token,S.tg.chatId,text).then(function(){S.tgNote='واتبعت إشعار تليجرام.';okbox();})
    .catch(function(){S.tgNote='(إشعار التليجرام ما اتبعتش، بس الحفظ تمام)';okbox();});
 }
+/* التوكن زي ما BotFather بيديه: أرقام:حروف. بنشيل المسافات وكلمة bot لو اتنسخت معاه، ومن غير تشفير للـ«:» عشان تليجرام بيرجع Not Found */
+function cleanTok(t){return String(t||'').replace(/\s+/g,'').replace(/^https?:\/\/api\.telegram\.org\//i,'').replace(/^bot/i,'').replace(/\/.*$/,'');}
+function tokOk(t){return /^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(t);}
+function tgUrl(t,m){return 'https://api.telegram.org/bot'+cleanTok(t)+'/'+m;}
 function tgSend(token,chat,text){
   var b=new URLSearchParams();b.set('chat_id',chat);b.set('text',text);
-  return fetch('https://api.telegram.org/bot'+encodeURIComponent(token)+'/sendMessage',{method:'POST',body:b})
+  return fetch(tgUrl(token,'sendMessage'),{method:'POST',body:b})
    .then(function(r){return r.json();}).then(function(j){if(!j.ok)throw new Error(j.description||'telegram');return j;});
 }
 function tgFind(){
-  var tok=$('tgTok').value.trim()||(S.tg&&S.tg.token)||'';var m=$('tgMsg');
-  if(!tok){m.textContent='اكتب توكن البوت الأول';return;}
+  var tok=cleanTok($('tgTok').value)||cleanTok(S.tg&&S.tg.token);var m=$('tgMsg');
+  if(!tok){m.textContent='الصق توكن البوت الأول';return;}
+  if(!tokOk(tok)){m.textContent='التوكن شكله ناقص. انسخه كامل من BotFather (أرقام وبعدها : وبعدها حروف).';return;}
   m.textContent='بيدوّر…';
-  fetch('https://api.telegram.org/bot'+encodeURIComponent(tok)+'/getUpdates').then(function(r){return r.json();}).then(function(j){
-    if(!j.ok)throw new Error(j.description||'');
+  fetch(tgUrl(tok,'getUpdates')).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok){
+      if(j.error_code===404||j.error_code===401)throw new Error('التوكن غلط. انسخه تاني من BotFather.');
+      if(j.error_code===409)throw new Error('البوت ده مربوط ببرنامج تاني (webhook). اعمل بوت جديد للمزارع.');
+      throw new Error(j.description||'');
+    }
     var ups=(j.result||[]).filter(function(u){return u.message&&u.message.chat;});
-    if(!ups.length){m.textContent='مفيش رسايل. ابعت أي حاجة للبوت من تليجرام وجرّب تاني.';return;}
-    var c=ups[ups.length-1].message.chat;$('tgChat').value=String(c.id);
-    m.textContent='لقيت شات: '+(c.first_name||c.title||c.username||c.id)+'. دوس «احفظ وابعت تجربة».';
-  }).catch(function(e){m.textContent='التوكن مش شغال: '+e.message;});
+    var priv=ups.filter(function(u){return u.message.chat.type==='private';});
+    var use=priv.length?priv:ups;
+    if(!use.length){m.textContent='ابعت أي رسالة للبوت الأول من تليجرام (زي «اهلا»)، وبعدين دوس تاني.';return;}
+    var c=use[use.length-1].message.chat;$('tgChat').value=String(c.id);
+    m.textContent='لقيت الشات بتاع '+(c.first_name||c.title||c.username||c.id)+'. دوس «احفظ وابعت تجربة».';
+  }).catch(function(e){m.textContent=e.message&&/fetch|network|load/i.test(e.message)?'النت مش واصل لتليجرام، جرّب تاني.':(e.message||'حصلت مشكلة، جرّب تاني.');});
 }
 function tgSave(){
-  var tok=$('tgTok').value.trim()||(S.tg&&S.tg.token)||'',chat=$('tgChat').value.trim(),m=$('tgMsg');
+  var tok=cleanTok($('tgTok').value)||cleanTok(S.tg&&S.tg.token),chat=$('tgChat').value.trim(),m=$('tgMsg');
   if(!tok||!chat){m.textContent='محتاج التوكن ورقم الشات';return;}
   m.textContent='بيبعت تجربة…';
   if(DEMO){m.textContent='في المعاينة مش بيتحفظ.';return;}
