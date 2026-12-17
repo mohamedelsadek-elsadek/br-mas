@@ -280,7 +280,126 @@ function sheetText(D,v,r,date){
   if(!blank(v.note))L.push('ملاحظات: '+String(v.note).trim());
   return L.join('\n');
 }
+
+/* ===== التحصينات والأدوية (medMoves) — صفوف الشاشة عليها src:'eng' عشان تتعدّل هي بس ===== */
+var UNITS=['لتر','سم','جم','كجم'];
+function medToday(data,cyc,date){
+  var all=(data.medMoves||[]).filter(function(m){return m&&m._del==null&&m.cycleId===cyc.id&&m.date===date&&m.kind!=='disinfectant';});
+  var own=all.filter(function(m){return m.src==='eng';}).sort(function(a,b){return (a.ord||0)-(b.ord||0);});
+  var kind=function(m){return m.kind||'vaccine';};
+  return {
+    vac:own.filter(function(m){return kind(m)==='vaccine';}).map(function(m){return {id:m.id,item:s(m.item),qty:s(m.qty)};}),
+    drug:own.filter(function(m){return kind(m)==='drug';}).map(function(m){var r=m.rounds||[];
+      return {id:m.id,item:s(m.item),unit:s(m.unit||'لتر'),
+        d1:r[0]?s(r[0].dose):s(m.dose),s1:r[0]?s(r[0].w):s(m.doses),d2:r[1]?s(r[1].dose):'',s2:r[1]?s(r[1].w):'',d3:r[2]?s(r[2].dose):'',s3:r[2]?s(r[2].w):''};}),
+    others:all.filter(function(m){return m.src!=='eng';})
+  };
+}
+/* أسماء اتكتبت قبل كده (من كل المزارع) عشان القايمة المنسدلة */
+function medNames(all,kind){
+  var seen={},out=[];
+  (all||[]).forEach(function(m){if(!m||m._del!=null)return;if((m.kind||'vaccine')!==kind)return;
+    var t=String(m.item||'').trim();if(!t||seen[t])return;seen[t]=1;out.push(t);});
+  return out.sort(function(a,b){return a.localeCompare(b,'ar');});
+}
+function lastUnit(all,item){
+  var u='';(all||[]).forEach(function(m){if(m&&m.kind==='drug'&&m.item===item&&m.unit)u=m.unit;});return u;
+}
+function drugCalc(d){
+  var rounds=[];[1,2,3].forEach(function(i){var q=n(d['d'+i]),w=n(d['s'+i]);if(q>0||w>0)rounds.push({dose:q,w:w});});
+  var qty=sum(rounds,function(r){return r.dose*(r.w||0);}),wat=sum(rounds,function(r){return r.w;});
+  return {rounds:rounds,qty:Math.round(qty*1000)/1000,waterings:wat};
+}
+function medValidate(M){
+  var out=[];
+  (M.vac||[]).forEach(function(x,i){
+    if(blank(x.item)&&!blank(x.qty))out.push({id:'vac'+i+'_item',m:'اكتب اسم التحصين'});
+    if(!blank(x.item)&&!(n(x.qty)>0))out.push({id:'vac'+i+'_qty',m:'اكتب عدد أمبولات «'+String(x.item).trim()+'»'});
+  });
+  (M.drug||[]).forEach(function(x,i){
+    var c=drugCalc(x);
+    if(blank(x.item)&&c.rounds.length)out.push({id:'drug'+i+'_item',m:'اكتب اسم الدوا'});
+    if(!blank(x.item)&&!c.rounds.length)out.push({id:'drug'+i+'_d1',m:'اكتب جرعة «'+String(x.item).trim()+'» وعدد السقوات'});
+    [1,2,3].forEach(function(k){if(!blank(x.item)&&n(x['d'+k])>0&&!(n(x['s'+k])>0))out.push({id:'drug'+i+'_s'+k,m:'اكتب عدد السقوات للجرعة '+['','الأولى','التانية','التالتة'][k]});});
+  });
+  return out;
+}
+function roundsText(c,unit){
+  var nm=['','أولى','تانية','تالتة'];
+  return c.rounds.map(function(r,i){return 'جرعة '+nm[i+1]+' '+r.dose+' '+(unit||'')+' × '+r.w+' سقوة';}).join('، ');
+}
+function medWrites(D,M,opt){
+  opt=opt||{};var now=opt.now||Date.now(),mk=opt.uid||uid,by=opt.by||'شاشة المهندس';
+  var cyc=D.cyc,fid=String(cyc.farmId||cyc.farm),age=D.age,paths={},rows=[];
+  var prev=medToday(D.data,cyc,D.date),keep={};
+  var base=function(kind,ord){return {kind:kind,date:D.date,cycleId:cyc.id,farmId:fid,age:age,price:0,total:0,mfg:'',batch:'',src:'eng',ord:ord,_ts:now,_by:by};};
+  var ord=0;
+  (M.vac||[]).forEach(function(x,i){
+    if(blank(x.item))return;
+    var o=Object.assign(base('vaccine',ord++),{id:(prev.vac[i]&&prev.vac[i].id)||mk('md'),item:String(x.item).trim(),qty:n(x.qty),note:'من شاشة المهندس'});
+    keep[o.id]=1;paths['medMoves/'+o.id]=o;rows.push(o);
+  });
+  (M.drug||[]).forEach(function(x,i){
+    if(blank(x.item))return;
+    var c=drugCalc(x),unit=String(x.unit||'').trim();
+    var o=Object.assign(base('drug',ord++),{id:(prev.drug[i]&&prev.drug[i].id)||mk('md'),item:String(x.item).trim(),unit:unit,medType:'',disease:'',
+      rounds:c.rounds,dose:c.waterings?Math.round(c.qty/c.waterings*1000)/1000:0,doses:c.waterings,qty:c.qty,note:roundsText(c,unit)});
+    keep[o.id]=1;paths['medMoves/'+o.id]=o;rows.push(o);
+  });
+  prev.vac.concat(prev.drug).forEach(function(p){if(!keep[p.id]){var d={id:p.id,_del:now,_ts:now,farmId:fid,cycleId:cyc.id};paths['medMoves/'+p.id]=d;rows.push(d);}});
+  return {paths:paths,rows:{medMoves:rows}};
+}
+function medText(M){
+  var L=[];
+  var v=(M.vac||[]).filter(function(x){return !blank(x.item);}).map(function(x){return String(x.item).trim()+' '+fmt(n(x.qty))+' أمبول';});
+  if(v.length)L.push('التحصينات: '+v.join('، '));
+  (M.drug||[]).filter(function(x){return !blank(x.item);}).forEach(function(x){var c=drugCalc(x);
+    L.push('دوا '+String(x.item).trim()+': '+roundsText(c,x.unit)+' (إجمالي '+c.qty+' '+(x.unit||'')+')');});
+  return L;
+}
+
+/* ===== النظافة (cleaningJobs) لمزرعة مفيهاش فراخ — نفس شكل br-mas ===== */
+var CLEAN_ACTS=['إخراج السبلة','كنس وتنظيف جاف','غسيل بالماء','غسيل بالصابون/الديترجنت','تطهير بالمطهر','تجفيف','تجير (جير)','تبخير (فورمالين)','رش مبيد حشري','مكافحة قوارض','تركيب فرشة جديدة','راحة العنبر (فاضي)'];
+function cleanActs(all){
+  var seen={},out=[];
+  CLEAN_ACTS.concat.apply(CLEAN_ACTS,(all||[]).filter(function(j){return j&&j._del==null;}).map(function(j){return Array.isArray(j.acts)?j.acts:(j.task?String(j.task).split(' + '):[]);}))
+   .forEach(function(a){a=String(a||'').trim();if(a&&!seen[a]){seen[a]=1;out.push(a);}});
+  return out;
+}
+function cleanPrep(farm,jobs,date){
+  var mine=(jobs||[]).filter(function(j){return j&&j._del==null&&j.farmId===farm.id&&j.date===date;});
+  var own=mine.filter(function(j){return j.src==='eng';}).sort(function(a,b){return (b._ts||0)-(a._ts||0);})[0]||null;
+  var v=own?{fw:s(own.farmWorkers),ew:s(own.extWorkers),acts:(own.acts||[]).slice(),note:s(own.note)}:{fw:'',ew:'',acts:[],note:''};
+  return {farm:farm,date:date,own:own,others:mine.filter(function(j){return j!==own;}),v:v,
+    days:(jobs||[]).filter(function(j){return j&&j._del==null&&j.farmId===farm.id;}).map(function(j){return j.date;})};
+}
+function cleanValidate(v){
+  var out=[];
+  if(blank(v.fw))out.push({id:'cfw',m:'اكتب عدد عمال المزرعة (صفر لو مفيش)'});
+  if(blank(v.ew))out.push({id:'cew',m:'اكتب عدد العمال الخارجية (صفر لو مفيش)'});
+  if(!(v.acts||[]).length&&blank(v.note))out.push({id:'cnew',m:'اختار اللي اتعمل النهارده أو اكتبه'});
+  return out;
+}
+function cleanWrite(P,v,opt){
+  opt=opt||{};var now=opt.now||Date.now(),mk=opt.uid||uid,by=opt.by||'شاشة المهندس';
+  var o=P.own?JSON.parse(JSON.stringify(P.own)):{id:mk('cj'),farmId:P.farm.id,date:P.date,src:'eng'};
+  var fw=n(v.fw),ew=n(v.ew),acts=(v.acts||[]).slice();
+  o.farmId=P.farm.id;o.date=P.date;o.acts=acts;o.task=acts.join(' + ')||'نظافة';
+  o.farmWorkers=fw;o.extWorkers=ew;o.totalWorkers=fw+ew;
+  o.team=ew>0?[{type:'عامل نظافة',count:ew,costPer:0}]:[];o.totalCost=0;o.note=s(v.note).trim();
+  o.src='eng';o._ts=now;o._by=by;
+  var paths={};paths['cleaningJobs/'+o.id]=o;return {paths:paths,row:o};
+}
+function cleanText(P,v){
+  var L=['نظافة '+P.farm.name+' '+dmy(P.date)];
+  L.push('عمال المزرعة '+fmt(n(v.fw))+'، عمال خارجية '+fmt(n(v.ew))+'، الإجمالي '+fmt(n(v.fw)+n(v.ew)));
+  if((v.acts||[]).length)L.push('اللي اتعمل: '+v.acts.join('، '));
+  if(!blank(v.note))L.push('ملاحظات: '+String(v.note).trim());
+  return L.join('\n');
+}
 return {n:n,num:num,fmt:fmt,uid:uid,todayCairo:todayCairo,addDays:addDays,dayName:dayName,dmy:dmy,ageOn:ageOn,placedTotal:placedTotal,
   prepare:prepare,initialValues:initialValues,compute:compute,validate:validate,blockers:blockers,warnings:warnings,
-  buildWrites:buildWrites,applyWrites:applyWrites,sheetText:sheetText};
+  buildWrites:buildWrites,applyWrites:applyWrites,sheetText:sheetText,
+  UNITS:UNITS,medToday:medToday,medNames:medNames,lastUnit:lastUnit,drugCalc:drugCalc,medValidate:medValidate,medWrites:medWrites,medText:medText,
+  cleanActs:cleanActs,cleanPrep:cleanPrep,cleanValidate:cleanValidate,cleanWrite:cleanWrite,cleanText:cleanText};
 });
