@@ -402,6 +402,8 @@ function cleanText(P,v){
 /* دليل Ross 308 نفس اللي في البرنامج الكبير: الوزن (جم) والعلف اليومي (جم/طائر) حسب العمر */
 var REF_W=[42,62,81,102,125,151,181,213,249,288,330,376,425,477,533,592,655,720,789,860,935,1012,1092,1174,1258,1345,1434,1524,1616,1710,1805,1901,1999,2097,2196,2296,2396,2496,2597,2697,2798,2898,2998,3097,3197,3295,3393,3490,3586,3681,3776,3869,3961,4052,4142,4230,4318];
 var REF_F=[0,12,16,20,24,27,31,35,39,44,48,52,57,62,67,72,77,83,88,94,100,105,111,117,122,128,134,139,145,150,156,161,166,171,176,180,185,189,193,197,201,204,207,211,213,216,219,221,223,225,227,229,230,231,233,233,234];
+var REF_FC=[0,12,28,48,72,100,131,166,206,249,297,349,406,468,535,608,685,768,856,950,1050,1155,1266,1383,1505,1633,1767,1907,2051,2202,2357,2518,2684,2855,3031,3211,3396,3584,3777,3974,4175,4379,4586,4797,5010,5226,5445,5666,5890,6115,6342,6571,6801,7032,7265,7498,7733];
+function refFC(a){return a>=1&&a<REF_FC.length?REF_FC[a]:0;}
 function refW(a){return a>=0&&a<REF_W.length?REF_W[a]:0;}
 function refF(a){return a>=1&&a<REF_F.length?REF_F[a]:0;}
 function reportData(D,nDays){
@@ -434,8 +436,19 @@ function reportData(D,nDays){
     days.push({date:d,age:age,dead:dead,cul:cul,loss:dead+cul,start:start,now:now,
       pct:start>0?(dead+cul)/start*100:0,cumPct:placed>0?cum/placed*100:0,cum:cum,
       feed:feed,gpb:now>0?feed*1000/now:0,w:w,refW:refW(age),refF:refF(age),
-      tHi:num(fr.tempHi),tLo:num(fr.tempLo),hum:num(fr.humidity),feedRem:num(fr.feedRem),gasRem:num(fr.gasRem)});
+      tHi:num(fr.tempHi),tLo:num(fr.tempLo),hum:num(fr.humidity),feedRem:num(fr.feedRem),gasRem:num(fr.gasRem),
+      dr:n(fr.drinkers),workers:num(fr.workers),vac:num(fr.vacation),notes:fr.notes||''});
   });
+  /* السقوة = 1000 لتر: مية الطائر (سم) = السقوات × 1000 × 1000 ÷ الموجود. والتراكمي من عمر يوم لحد اليوم */
+  var cDr=0,cMl=0,cG=0;
+  days.forEach(function(d){
+    if(d.age>=1){cDr+=d.dr;}
+    d.cumDr=cDr;d.waterL=d.dr*1000;d.ml=d.now>0?d.waterL*1000/d.now:0;
+    if(d.age>=1)cMl+=d.ml;d.cumMl=cMl;
+    cG+=d.gpb;d.feedCumG=cG;d.refFC=refFC(d.age);
+    d.wf=d.feed>0?d.waterL/d.feed:0;
+  });
+  var allDays=days.slice();
   var t=days[days.length-1]||null;
   var A=[];
   if(t){
@@ -454,7 +467,10 @@ function reportData(D,nDays){
     if(t.feedRem!=null&&t.feed>0&&t.feedRem/t.feed<2)A.push({lv:'bad',m:'العلف المتبقي '+fmt(t.feedRem)+' كجم، يكفي أقل من يومين.'});
   }
   var st=A.some(function(a){return a.lv==='bad';})?'bad':A.length?'warn':'ok';
-  return {farm:D.farm.name||'',date:D.date,age:D.age,placed:placed,days:days.slice(-nDays),today:t,alerts:A,status:st};
+  var meds=(data.medMoves||[]).filter(function(m){return m&&m._del==null&&m.cycleId===cyc.id&&m.date<=D.date;})
+    .sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.ord||0)-(b.ord||0);});
+  return {farm:D.farm.name||'',date:D.date,age:D.age,placed:placed,breed:cyc.breed||'',code:cyc.code||'',
+    days:days.slice(-nDays),allDays:allDays,today:t,alerts:A,status:st,meds:meds};
 }
 /* رسم التقرير على canvas (في المتصفح بس) */
 function drawReport(rep,cv,font){
@@ -505,13 +521,121 @@ function drawReport(rep,cv,font){
   f(20,0);txt('br-mas · الدليل Ross 308 · العلف = المصروف في اليوم ÷ الموجود',W/2,H-30,'center','#8a93a8');
   return cv;
 }
+
+/* ===== تقرير PDF مفصّل: صفحات canvas بتتحط صور في PDF (العربي بيترسم صح من المتصفح) ===== */
+function drawPdfPages(rep,mkCanvas,font){
+  font=font||'system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif';
+  var W=1240,H=1754,M=56,pages=[],cv,x,y;
+  var NAVY='#10294d',GOLD='#c9a24a',GREEN='#1f7a57',CREAM='#f7f2e8',INK='#1c2333',RED='#c0262d',AMB='#d98b0b',OK='#1e9a4f',MUTE='#5b6680';
+  function f(sz,b){x.font=(b?'700 ':'400 ')+sz+'px '+font;}
+  function txt(s,px,py,al,col){x.fillStyle=col||INK;x.textAlign=al||'right';x.fillText(String(s),px,py);}
+  function rr(px,py,w,h,r,fill){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();x.fillStyle=fill;x.fill();}
+  function fit(s,w){s=String(s);if(x.measureText(s).width<=w)return s;while(s.length>2&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…';}
+  function newPage(){
+    cv=mkCanvas();cv.width=W;cv.height=H;x=cv.getContext('2d');x.direction='rtl';x.textBaseline='middle';
+    x.fillStyle='#fff';x.fillRect(0,0,W,H);pages.push(cv);
+    if(pages.length===1){
+      rr(M,M,W-2*M,132,16,NAVY);x.fillStyle=GOLD;x.fillRect(M+14,M+120,W-2*M-28,4);
+      f(42,1);txt('تقرير '+rep.farm,W-M-26,M+42,'right','#fff');
+      f(25,0);txt(dmy(rep.date)+' · عمر '+rep.age+' يوم · '+(rep.breed||'')+' · تسكين '+fmt(rep.placed),W-M-26,M+90,'right','#d8e1ef');
+      var stc=rep.status==='bad'?RED:rep.status==='warn'?AMB:OK,stt=rep.status==='bad'?'محتاج تدخل':rep.status==='warn'?'محتاج متابعة':'تمام';
+      rr(M+26,M+36,200,58,29,stc);f(26,1);txt(stt,M+126,M+65,'center','#fff');
+      y=M+156;
+    }else{
+      f(22,1);txt(rep.farm+' · '+dmy(rep.date),W-M,M+10,'right',NAVY);x.fillStyle=GOLD;x.fillRect(M,M+30,W-2*M,3);y=M+50;
+    }
+  }
+  function need(h){if(y+h>H-M-40){newPage();return true;}return false;}
+  function title(s){need(110);f(27,1);rr(M,y,W-2*M,50,10,NAVY);txt(s,W-M-18,y+25,'right','#fff');y+=62;}
+  function table(cols,rows,opt){
+    opt=opt||{};var rh=opt.rh||46,tw=cols.reduce(function(a,c){return a+c[1];},0),sc=(W-2*M)/tw;
+    function head(){rr(M,y,W-2*M,rh+6,8,GREEN);var cx=W-M;f(opt.hs||21,1);
+      cols.forEach(function(c){var w=c[1]*sc;txt(fit(c[0],w-8),cx-w/2,y+(rh+6)/2,'center','#fff');cx-=w;});y+=rh+6;}
+    need(rh*3);head();
+    rows.forEach(function(r,i){
+      if(need(rh))head();
+      if(r.hl)rr(M,y,W-2*M,rh,0,'#efe7d6');else if(i%2)rr(M,y,W-2*M,rh,0,'#fbf7ee');
+      var cx=W-M;f(opt.fs||21,!!r.hl);
+      cols.forEach(function(c,j){var w=c[1]*sc,v=r.c[j],col=INK;
+        if(v&&typeof v==='object'){col=v.col||INK;v=v.v;}
+        txt(fit(v==null?'':v,w-8),c[2]==='r'?cx-8:cx-w/2,y+rh/2,c[2]==='r'?'right':'center',col);cx-=w;});
+      x.fillStyle='#d6dcea';x.fillRect(M,y+rh-1,W-2*M,1);y+=rh;
+    });
+    y+=26;
+  }
+  function kpis(K){
+    need(140);var kw=(W-2*M-(K.length-1)*14)/K.length;
+    K.forEach(function(k,i){var px=W-M-(i+1)*kw-i*14;rr(px,y,kw,116,14,i===0?NAVY:CREAM);
+      f(21,1);txt(k[0],px+kw-16,y+32,'right',i===0?'#d8e1ef':NAVY);f(30,1);txt(fit(k[1],kw-24),px+kw-16,y+80,'right',i===0?'#fff':(k[2]||INK));});
+    y+=140;
+  }
+  function lines(L){L.forEach(function(a){need(46);var c=a.lv==='bad'?RED:a.lv==='warn'?AMB:OK;
+    x.fillStyle=c;x.beginPath();x.arc(W-M-14,y+22,8,0,Math.PI*2);x.fill();f(23,0);txt(fit(a.m,W-2*M-44),W-M-34,y+22,'right',INK);y+=46;});y+=16;}
+  var t=rep.today||{},ds=rep.allDays;
+  var pcol=function(d){return d.pct>=(d.age<=7?0.2:0.12)?RED:d.pct>=(d.age<=7?0.12:0.07)?AMB:OK;};
+  var wcol=function(d){return d.w&&d.refW?(d.w/d.refW<0.9?RED:d.w/d.refW<0.95?AMB:OK):INK;};
+  newPage();
+  kpis([['الموجود',fmt(t.now)],['نافق + إعدام النهارده',fmt(t.loss)+' ('+(t.pct||0).toFixed(2)+'%)',pcol(t)],['النفوق التراكمي',fmt(t.cum)+' ('+(t.cumPct||0).toFixed(2)+'%)'],
+    ['الوزن / الدليل',(t.w?fmt(t.w):'-')+' / '+fmt(t.refW),wcol(t)],['مية الطائر النهارده',(t.ml?fmt(t.ml):'-')+' سم']]);
+  title('ملاحظات وتنبيهات');
+  lines(rep.alerts.length?rep.alerts:[{lv:'ok',m:'مفيش حاجة غريبة في أرقام النهارده.'}]);
+  title('النفوق والعلف والوزن من أول الدورة');
+  table([['التاريخ',85],['عمر',50],['نافق',70],['إعدام',70],['الإجمالي',80],['% اليوم',85],['تراكمي',90],['علف كجم',95],['جم/طائر',85],['علف تراكمي',110],['الدليل',80],['الوزن',75],['الدليل',75],['% الدليل',90]],
+    ds.map(function(d,i){return {hl:i===ds.length-1,c:[dmy(d.date).replace(/\/\d{4}$/,''),d.age,fmt(d.dead),fmt(d.cul),fmt(d.loss),{v:d.pct.toFixed(2)+'%',col:pcol(d)},d.cumPct.toFixed(2)+'%',
+      fmt(d.feed),d.feed?fmt(d.gpb):'-',fmt(d.feedCumG),d.refFC?fmt(d.refFC):'-',{v:d.w?fmt(d.w):'-',col:wcol(d)},fmt(d.refW),d.w&&d.refW?{v:Math.round(d.w/d.refW*100)+'%',col:wcol(d)}:'-']};}),{fs:20,hs:18});
+  title('المية والجو');
+  table([['التاريخ',95],['عمر',55],['السقوات',85],['إجمالي السقوات',130],['مية الطائر سم',110],['إجمالي المية سم',120],['مية : علف',90],['أقل حرارة',95],['أعلى حرارة',95],['الرطوبة',85]],
+    ds.map(function(d,i){var hc=d.hum!=null&&d.hum>0&&(d.hum<40||d.hum>75)?AMB:INK;
+      return {hl:i===ds.length-1,c:[dmy(d.date).replace(/\/\d{4}$/,''),d.age,d.dr?fmt(d.dr):'-',fmt(d.cumDr),d.ml?fmt(d.ml):'-',fmt(d.cumMl),d.wf?d.wf.toFixed(1):'-',
+        d.tLo!=null&&d.tLo>0?fmt(d.tLo):'-',d.tHi!=null&&d.tHi>0?fmt(d.tHi):'-',{v:d.hum!=null&&d.hum>0?fmt(d.hum)+'%':'-',col:hc}]};}),{fs:20,hs:18});
+  need(60);f(19,0);txt('السقوة = 1000 لتر. مية الطائر = السقوات × 1000 لتر ÷ الموجود (بالسم). الإجمالي من عمر يوم لحد النهارده.',W-M,y,'right',MUTE);y+=44;
+  title('باقي بيانات النهارده');
+  table([['البند',300,'r'],['النهارده',300,'r'],['البند',300,'r'],['النهارده',300,'r']],[
+    {c:['العلف المتبقي',t.feedRem!=null?fmt(t.feedRem)+' كجم':'-','الجاز المتبقي',t.gasRem!=null?fmt(t.gasRem)+' لتر':'-']},
+    {c:['السقوات',fmt(t.dr)+' (إجمالي '+fmt(t.cumDr)+')','العمال / أجازات',(t.workers!=null?fmt(t.workers):'-')+' / '+(t.vac!=null?fmt(t.vac):'-')]},
+    {c:['الموجود أول اليوم',fmt(t.start),'ملاحظات',t.notes||'-']}],{fs:21});
+  if(rep.meds.length){
+    title('التحصينات والأدوية في الدورة');
+    table([['التاريخ',110],['عمر',60],['النوع',90],['الصنف',420,'r'],['الكمية / الجرعة',320,'r']],
+      rep.meds.map(function(m){var a=m.date===rep.date;
+        return {hl:a,c:[dmy(m.date).replace(/\/\d{4}$/,''),m.age!=null?m.age:'',m.kind==='vaccine'?'تحصين':'دوا',m.item||'',
+          (function(){var nt=m.note&&m.note!=='من شاشة المهندس'?m.note:'';return (m.qty?fmt(m.qty)+(m.unit?' '+m.unit:''):'')+(nt?(m.qty?' · ':'')+nt:'');})()]};}),{fs:19});
+  }
+  pages.forEach(function(p,i){var c=p.getContext('2d');c.font='400 18px '+font;c.fillStyle='#8a93a8';c.textAlign='center';
+    c.fillText('br-mas · الدليل Ross 308 · صفحة '+(i+1)+' من '+pages.length,W/2,H-30);});
+  return pages;
+}
+/* PDF صغير من صور JPEG (صفحة A4 لكل صورة) */
+function pdfFromJpegs(imgs){
+  var enc=function(s){var a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i)&255;return a;};
+  var parts=[],len=0,offs=[];
+  var push=function(b){if(typeof b==='string')b=enc(b);parts.push(b);len+=b.length;};
+  var obj=function(id,body,stream){offs[id]=len;push(id+' 0 obj\n'+body);if(stream){push('\nstream\n');push(stream);push('\nendstream');}push('\nendobj\n');};
+  var n=imgs.length,PW=595.28,PH=841.89;
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  var kids=[];for(var i=0;i<n;i++)kids.push((3+i*3)+' 0 R');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+n+' >>');
+  imgs.forEach(function(im,i){
+    var pid=3+i*3,cid=pid+1,iid=pid+2;
+    var c='q '+PW+' 0 0 '+PH+' 0 0 cm /Im'+i+' Do Q';
+    obj(pid,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /XObject << /Im'+i+' '+iid+' 0 R >> >> /Contents '+cid+' 0 R >>');
+    obj(cid,'<< /Length '+c.length+' >>',enc(c));
+    obj(iid,'<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.data.length+' >>',im.data);
+  });
+  var total=3+n*3,xref=len,X='xref\n0 '+total+'\n0000000000 65535 f \n';
+  for(var k=1;k<total;k++)X+=('0000000000'+offs[k]).slice(-10)+' 00000 n \n';
+  push(X+'trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
+  var out=new Uint8Array(len),p=0;parts.forEach(function(b){out.set(b,p);p+=b.length;});
+  return out;
+}
 function reportCaption(rep){
   var t=rep.today||{};
   var head=(rep.status==='bad'?'🔴':rep.status==='warn'?'🟡':'🟢')+' تقرير '+rep.farm+' '+dmy(rep.date)+' عمر '+rep.age;
   var top=rep.alerts.filter(function(a){return a.lv==='bad';}).concat(rep.alerts.filter(function(a){return a.lv!=='bad';})).slice(0,2).map(function(a){return '• '+a.m;});
   return [head].concat(top).join('\n').slice(0,1000);
 }
-return {reportData:reportData,drawReport:drawReport,reportCaption:reportCaption,refW:refW,refF:refF,n:n,num:num,fmt:fmt,uid:uid,todayCairo:todayCairo,addDays:addDays,dayName:dayName,dmy:dmy,ageOn:ageOn,placedTotal:placedTotal,
+return {drawPdfPages:drawPdfPages,pdfFromJpegs:pdfFromJpegs,refFC:refFC,reportData:reportData,drawReport:drawReport,reportCaption:reportCaption,refW:refW,refF:refF,n:n,num:num,fmt:fmt,uid:uid,todayCairo:todayCairo,addDays:addDays,dayName:dayName,dmy:dmy,ageOn:ageOn,placedTotal:placedTotal,
   prepare:prepare,initialValues:initialValues,compute:compute,validate:validate,blockers:blockers,warnings:warnings,
   buildWrites:buildWrites,applyWrites:applyWrites,sheetText:sheetText,
   UNITS:UNITS,medToday:medToday,medNames:medNames,lastUnit:lastUnit,drugCalc:drugCalc,medValidate:medValidate,medWrites:medWrites,medText:medText,

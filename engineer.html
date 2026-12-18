@@ -99,7 +99,7 @@ details.c summary{cursor:pointer;font-weight:800;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
 <script src="sync2.js"></script>
-<script src="engineer-core.js?v=20261218a"></script>
+<script src="engineer-core.js?v=20261218b"></script>
 <script>
 /* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
    لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
@@ -393,7 +393,7 @@ function render(){
     '<p class="sub" style="margin-top:12px">الجو</p><div class="g g3">'+inp('temp','حرارة العنبر دلوقتي')+inp('thi','أعلى حرارة')+inp('tlo','أقل حرارة')+
      inp('hum','الرطوبة %')+inp('tout','الحرارة برّه',{hint:'لو متاحة'})+'</div>'+
     '<p class="sub" style="margin-top:12px">المية والعمال</p><div class="g g3">'+inp('w1','خزان 1',{text:1})+inp('w2','خزان 2',{text:1})+inp('wat','المية',{hint:'لتر'})+
-     inp('workers','العمال')+inp('vac','أجازات')+inp('drink','السقايات')+inp('note','ملاحظات',{area:1})+'</div></section>';
+     inp('workers','العمال')+inp('vac','أجازات')+inp('drink','السقوات',{hint:'السقوة 1000 لتر'})+inp('note','ملاحظات',{area:1})+'</div></section>';
   h+='<section class="c" id="meds">'+medsHtml()+'</section>';
   h+='<div id="ok" aria-live="polite"></div><button class="go" id="go" type="button">حفظ</button><div id="sheetBox"></div>';
   if(S.role==='super'||S.role==='admin')h+=ownerBox();
@@ -548,8 +548,22 @@ function sendReport(){
   return new Promise(function(res){o.cv.toBlob(res,'image/png');}).then(function(blob){
     if(!blob)throw new Error('png');
     return tgPhoto(S.tg.token,S.tg.chatId,blob,C.reportCaption(o.rep),'تقرير-'+S.date+'.png');
-  }).then(function(){S.tgNote='واتبعت البيان والتقرير على تليجرام.';okbox();})
-   .catch(function(){S.tgNote='واتبع البيان على تليجرام، بس صورة التقرير ما اتبعتش.';okbox();});
+  }).then(function(){S.tgNote='واتبعت البيان وصورة التقرير على تليجرام.';okbox();return sendPdf(o.rep);})
+   .catch(function(){S.tgNote='واتبع البيان على تليجرام، بس صورة التقرير ما اتبعتش.';okbox();return sendPdf(o.rep);});
+}
+/* التقرير المفصّل PDF: بيتبعت بعد الصورة */
+function sendPdf(rep){
+  var name='تقرير '+(rep.farm||'')+' '+S.date+'.pdf';
+  return Promise.resolve().then(function(){
+    var ps=C.drawPdfPages(rep,function(){return document.createElement('canvas');},getComputedStyle(document.body).fontFamily);
+    var imgs=ps.map(function(c){var u=c.toDataURL('image/jpeg',0.85),b=atob(u.split(',')[1]),a=new Uint8Array(b.length);
+      for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return {w:c.width,h:c.height,data:a};});
+    var blob=new Blob([C.pdfFromJpegs(imgs)],{type:'application/pdf'});
+    var b=new FormData();b.append('chat_id',S.tg.chatId);b.append('caption','التقرير المفصّل · '+(rep.farm||'')+' '+C.dmy(S.date));b.append('document',blob,name);
+    return fetch(tgUrl(S.tg.token,'sendDocument'),{method:'POST',body:b}).then(function(r){return r.json();})
+      .then(function(j){if(!j.ok)throw new Error(j.description||'telegram');});
+  }).then(function(){S.tgNote='واتبعت البيان والصورة والـPDF على تليجرام.';okbox();})
+   .catch(function(){S.tgNote=(S.tgNote||'')+' (الـPDF ما اتبعتش)';okbox();});
 }
 function tgPhoto(token,chat,blob,caption,name){
   var b=new FormData();b.append('chat_id',chat);b.append('caption',caption||'');b.append('photo',blob,name||'report.png');
