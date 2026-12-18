@@ -397,7 +397,121 @@ function cleanText(P,v){
   if(!blank(v.note))L.push('ملاحظات: '+String(v.note).trim());
   return L.join('\n');
 }
-return {n:n,num:num,fmt:fmt,uid:uid,todayCairo:todayCairo,addDays:addDays,dayName:dayName,dmy:dmy,ageOn:ageOn,placedTotal:placedTotal,
+
+/* ===== تقرير الصورة اليومي (بيتبعت على تليجرام مع البيان) ===== */
+/* دليل Ross 308 نفس اللي في البرنامج الكبير: الوزن (جم) والعلف اليومي (جم/طائر) حسب العمر */
+var REF_W=[42,62,81,102,125,151,181,213,249,288,330,376,425,477,533,592,655,720,789,860,935,1012,1092,1174,1258,1345,1434,1524,1616,1710,1805,1901,1999,2097,2196,2296,2396,2496,2597,2697,2798,2898,2998,3097,3197,3295,3393,3490,3586,3681,3776,3869,3961,4052,4142,4230,4318];
+var REF_F=[0,12,16,20,24,27,31,35,39,44,48,52,57,62,67,72,77,83,88,94,100,105,111,117,122,128,134,139,145,150,156,161,166,171,176,180,185,189,193,197,201,204,207,211,213,216,219,221,223,225,227,229,230,231,233,233,234];
+function refW(a){return a>=0&&a<REF_W.length?REF_W[a]:0;}
+function refF(a){return a>=1&&a<REF_F.length?REF_F[a]:0;}
+function reportData(D,nDays){
+  nDays=nDays||7;
+  var cyc=D.cyc,data=D.data||{};
+  var daily=(data.daily||[]).filter(function(r){return r&&r._del==null&&r.cycleId===cyc.id&&r.date&&r.date<=D.date;});
+  var sales=(data.sales||[]).filter(function(r){return r&&r._del==null&&r.cycleId===cyc.id;});
+  var placed=placedTotal(cyc);
+  var dates={};daily.forEach(function(r){dates[r.date]=1;});
+  var all=Object.keys(dates).sort();
+  var cum=0,days=[];
+  all.forEach(function(d){
+    var rs=daily.filter(function(r){return r.date===d;});
+    var hr=rs.filter(function(r){return r.houseId!==FARM;});
+    var fr=rs.filter(function(r){return r.houseId===FARM;}).sort(function(a,b){
+      var sa=(a.shift==='s1'?2:0)+(a.closed?1:0),sb=(b.shift==='s1'?2:0)+(b.closed?1:0);return sb-sa||(b._ts||0)-(a._ts||0);})[0]||{};
+    /* النافق والفرز من صفوف العنابر؛ صف المزرعة يتحسب بس لو العنابر مفيهاش (زي البرنامج الكبير) */
+    var frs=rs.filter(function(r){return r.houseId===FARM&&r.shift==='s1';});
+    var dead=sum(hr,function(r){return r.dead;}),cul=sum(hr,function(r){return r.culls;});
+    if(!dead)dead=sum(frs,function(r){return r.dead;});
+    if(!cul)cul=sum(frs,function(r){return r.culls;});
+    var soldBefore=sum(sales.filter(function(x){return x.date<d;}),function(x){return x.count;});
+    var start=placed-cum-soldBefore;
+    cum+=dead+cul;
+    var now=start-dead-cul;
+    var feed=sum(hr,function(r){return r.feed;});
+    var ws=hr.filter(function(r){return Number(r.weight)>0;});
+    var w=ws.length?Math.round(sum(ws,function(r){return r.weight;})/ws.length):(Number(fr.weight)||0);
+    var age=ageOn(cyc,d);
+    days.push({date:d,age:age,dead:dead,cul:cul,loss:dead+cul,start:start,now:now,
+      pct:start>0?(dead+cul)/start*100:0,cumPct:placed>0?cum/placed*100:0,cum:cum,
+      feed:feed,gpb:now>0?feed*1000/now:0,w:w,refW:refW(age),refF:refF(age),
+      tHi:num(fr.tempHi),tLo:num(fr.tempLo),hum:num(fr.humidity),feedRem:num(fr.feedRem),gasRem:num(fr.gasRem)});
+  });
+  var t=days[days.length-1]||null;
+  var A=[];
+  if(t){
+    var red=t.age<=7?0.2:0.12,amb=t.age<=7?0.12:0.07;
+    if(t.pct>=red)A.push({lv:'bad',m:'النفوق النهارده '+fmt(t.loss)+' ('+t.pct.toFixed(2)+'%)، أعلى من الطبيعي للعمر ده.'});
+    else if(t.pct>=amb)A.push({lv:'warn',m:'النفوق النهارده '+fmt(t.loss)+' ('+t.pct.toFixed(2)+'%)، على الحد. تابعه بكره.'});
+    var L=days.slice(-4).map(function(x){return x.loss;});
+    if(L.length===4&&L[1]>L[0]&&L[2]>L[1]&&L[3]>L[2])A.push({lv:'bad',m:'النفوق بيزيد 3 أيام ورا بعض: '+L.join(' ← ')+'. افحص عينة من النافق.'});
+    if(t.w>0&&t.refW>0){var wp=t.w/t.refW*100;
+      if(wp<90)A.push({lv:'bad',m:'الوزن '+fmt(t.w)+' جم = '+Math.round(wp)+'% من الدليل ('+fmt(t.refW)+' جم).'});
+      else if(wp<95)A.push({lv:'warn',m:'الوزن '+fmt(t.w)+' جم = '+Math.round(wp)+'% من الدليل ('+fmt(t.refW)+' جم).'});}
+    if(t.feed>0&&t.refF>0&&t.gpb<t.refF*0.75)A.push({lv:'warn',m:'العلف '+fmt(t.gpb)+' جم/طائر، أقل من الدليل ('+fmt(t.refF)+' جم).'});
+    if(t.hum!=null&&t.hum>0&&t.hum<40)A.push({lv:'warn',m:'الرطوبة '+fmt(t.hum)+'% واطية (المطلوب 50–70%).'});
+    if(t.hum!=null&&t.hum>75)A.push({lv:'warn',m:'الرطوبة '+fmt(t.hum)+'% عالية (المطلوب 50–70%).'});
+    if(t.tHi!=null&&t.tLo!=null&&t.tHi>0&&t.tLo>0&&t.tHi-t.tLo>6)A.push({lv:'warn',m:'فرق الحرارة '+fmt(t.tLo)+'–'+fmt(t.tHi)+' كبير.'});
+    if(t.feedRem!=null&&t.feed>0&&t.feedRem/t.feed<2)A.push({lv:'bad',m:'العلف المتبقي '+fmt(t.feedRem)+' كجم، يكفي أقل من يومين.'});
+  }
+  var st=A.some(function(a){return a.lv==='bad';})?'bad':A.length?'warn':'ok';
+  return {farm:D.farm.name||'',date:D.date,age:D.age,placed:placed,days:days.slice(-nDays),today:t,alerts:A,status:st};
+}
+/* رسم التقرير على canvas (في المتصفح بس) */
+function drawReport(rep,cv,font){
+  font=font||'system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif';
+  var W=1080,P=36,rowH=58,days=rep.days,t=rep.today||{};
+  var nA=Math.max(rep.alerts.length,1);
+  var H=150+150+60+rowH*(days.length+1)+40+56+nA*48+70;
+  cv.width=W;cv.height=H;
+  var x=cv.getContext('2d');x.direction='rtl';x.textBaseline='middle';
+  var NAVY='#10294d',GOLD='#c9a24a',GREEN='#1f7a57',CREAM='#f7f2e8',INK='#1c2333',RED='#c0262d',AMB='#d98b0b',OK='#1e9a4f';
+  function f(sz,b){x.font=(b?'700 ':'400 ')+sz+'px '+font;}
+  function txt(s,px,py,al,col){x.fillStyle=col||INK;x.textAlign=al||'right';x.fillText(String(s),px,py);}
+  function rr(px,py,w,h,r,fill){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();x.fillStyle=fill;x.fill();}
+  x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
+  rr(P,P-12,W-2*P,118,16,NAVY);x.fillStyle=GOLD;x.fillRect(P+12,P+100,W-2*P-24,4);
+  f(40,1);txt('تقرير '+rep.farm,W-P-24,P+28,'right','#fff');
+  f(26,0);txt(dmy(rep.date)+' · عمر '+rep.age+' يوم · تسكين '+fmt(rep.placed),W-P-24,P+76,'right','#d8e1ef');
+  var stc=rep.status==='bad'?RED:rep.status==='warn'?AMB:OK,stt=rep.status==='bad'?'محتاج تدخل':rep.status==='warn'?'محتاج متابعة':'تمام';
+  rr(P+24,P+22,190,56,28,stc);f(26,1);txt(stt,P+119,P+50,'center','#fff');
+  var y=P+130,kw=(W-2*P-3*16)/4;
+  var K=[['الموجود',fmt(t.now),INK],['نافق + فرز',fmt(t.loss)+' ('+(t.pct||0).toFixed(2)+'%)',(t.pct>=(t.age<=7?0.2:0.12))?RED:(t.pct>=(t.age<=7?0.12:0.07))?AMB:OK],
+    ['النفوق التراكمي',(t.cumPct||0).toFixed(2)+'%',INK],['الوزن / الدليل',(t.w?fmt(t.w):'-')+' / '+fmt(t.refW),t.w&&t.refW?(t.w/t.refW<0.9?RED:t.w/t.refW<0.95?AMB:OK):INK]];
+  K.forEach(function(k,i){var px=W-P-(i+1)*kw-i*16;rr(px,y,kw,120,14,CREAM);f(24,1);txt(k[0],px+kw-18,y+34,'right',NAVY);f(34,1);txt(k[1],px+kw-18,y+84,'right',k[2]);});
+  y+=150;
+  f(28,1);rr(P,y,W-2*P,48,10,NAVY);txt('آخر '+days.length+' أيام',W-P-18,y+24,'right','#fff');y+=60;
+  var cols=[['التاريخ',110],['عمر',62],['نافق',80],['فرز',66],['%',92],['تراكمي',100],['علف كجم',110],['جم/طائر',100],['الوزن',86],['الدليل',86],['رطوبة',85]];
+  var tw=cols.reduce(function(a,c){return a+c[1];},0),sc=(W-2*P)/tw;
+  rr(P,y,W-2*P,rowH,8,GREEN);var cx=W-P;f(23,1);
+  cols.forEach(function(c){var w=c[1]*sc;txt(c[0],cx-w/2,y+rowH/2,'center','#fff');cx-=w;});y+=rowH;
+  days.forEach(function(d,i){
+    if(i%2)rr(P,y,W-2*P,rowH,0,'#fbf7ee');
+    var isT=i===days.length-1;if(isT)rr(P,y,W-2*P,rowH,0,'#efe7d6');
+    var pc=d.pct>=(d.age<=7?0.2:0.12)?RED:d.pct>=(d.age<=7?0.12:0.07)?AMB:OK;
+    var wc=d.w&&d.refW?(d.w/d.refW<0.9?RED:d.w/d.refW<0.95?AMB:INK):INK;
+    var hc=d.hum!=null&&(d.hum<40||d.hum>75)?AMB:INK;
+    var v=[[dmy(d.date).replace(/\/\d{4}$/,''),INK],[d.age,INK],[fmt(d.dead),INK],[fmt(d.cul),INK],[d.pct.toFixed(2)+'%',pc],[d.cumPct.toFixed(2)+'%',INK],
+      [fmt(d.feed),INK],[d.feed?fmt(d.gpb):'-',INK],[d.w?fmt(d.w):'-',wc],[fmt(d.refW),'#5b6680'],[d.hum!=null?fmt(d.hum)+'%':'-',hc]];
+    cx=W-P;f(24,isT);
+    cols.forEach(function(c,j){var w=c[1]*sc;txt(v[j][0],cx-w/2,y+rowH/2,'center',v[j][1]);cx-=w;});
+    x.fillStyle='#d6dcea';x.fillRect(P,y+rowH-1,W-2*P,1);y+=rowH;
+  });
+  y+=40;f(28,1);rr(P,y,W-2*P,48,10,NAVY);txt('ملاحظات',W-P-18,y+24,'right','#fff');y+=56;
+  var al=rep.alerts.length?rep.alerts:[{lv:'ok',m:'مفيش حاجة غريبة في أرقام النهارده.'}];
+  al.forEach(function(a){var c=a.lv==='bad'?RED:a.lv==='warn'?AMB:OK;
+    x.fillStyle=c;x.beginPath();x.arc(W-P-16,y+24,8,0,Math.PI*2);x.fill();
+    f(25,0);var s=a.m;while(x.measureText(s).width>W-2*P-50&&s.length>10)s=s.slice(0,-2);if(s!==a.m)s+='…';
+    txt(s,W-P-36,y+24,'right',INK);y+=48;});
+  f(20,0);txt('br-mas · الدليل Ross 308 · العلف = المصروف في اليوم ÷ الموجود',W/2,H-30,'center','#8a93a8');
+  return cv;
+}
+function reportCaption(rep){
+  var t=rep.today||{};
+  var head=(rep.status==='bad'?'🔴':rep.status==='warn'?'🟡':'🟢')+' تقرير '+rep.farm+' '+dmy(rep.date)+' عمر '+rep.age;
+  var top=rep.alerts.filter(function(a){return a.lv==='bad';}).concat(rep.alerts.filter(function(a){return a.lv!=='bad';})).slice(0,2).map(function(a){return '• '+a.m;});
+  return [head].concat(top).join('\n').slice(0,1000);
+}
+return {reportData:reportData,drawReport:drawReport,reportCaption:reportCaption,refW:refW,refF:refF,n:n,num:num,fmt:fmt,uid:uid,todayCairo:todayCairo,addDays:addDays,dayName:dayName,dmy:dmy,ageOn:ageOn,placedTotal:placedTotal,
   prepare:prepare,initialValues:initialValues,compute:compute,validate:validate,blockers:blockers,warnings:warnings,
   buildWrites:buildWrites,applyWrites:applyWrites,sheetText:sheetText,
   UNITS:UNITS,medToday:medToday,medNames:medNames,lastUnit:lastUnit,drugCalc:drugCalc,medValidate:medValidate,medWrites:medWrites,medText:medText,

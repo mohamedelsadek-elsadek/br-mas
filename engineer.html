@@ -98,7 +98,7 @@ details.c summary{cursor:pointer;font-weight:800;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
 <script src="sync2.js"></script>
-<script src="engineer-core.js?v=20261217c"></script>
+<script src="engineer-core.js?v=20261218a"></script>
 <script>
 /* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
    لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
@@ -374,7 +374,7 @@ function render(){
   var bags=val('mode')==='bags';
   h+=D.houses.map(function(x){
     return '<section class="c"><h2>'+esc(x.name)+'<span class="pill pn">الموجود '+C.fmt(x.aliveStart)+'</span></h2><div class="g">'+
-      inp(x.id+'_dead','النافق',{step:1})+inp(x.id+'_culls','الإعدام',{step:1})+
+      inp(x.id+'_dead','النافق',{step:1,hint:'من غير الإعدام'})+inp(x.id+'_culls','الإعدام',{step:1})+
       (bags?inp(x.id+'_bags','العلف',{hint:'شكاير'}):'')+
       inp(x.id+'_w','الوزن',{hint:'جرام'+(x.lastW?' · امبارح '+C.fmt(x.lastW):'')})+
       inp(x.id+'_gas','جاز العنبر',{hint:'لتر، لو متاح'})+
@@ -530,8 +530,28 @@ function notify(r,wasEdit){
   if(!S.tg)return;
   var text=fullText(r)+(wasEdit?'\n(تعديل)':'')+'\n— '+(S.name||'');
   if(DEMO){S.tgNote='وكان هيتبعتلك إشعار تليجرام.';okbox();return;}
-  tgSend(S.tg.token,S.tg.chatId,text).then(function(){S.tgNote='واتبعت إشعار تليجرام.';okbox();})
+  tgSend(S.tg.token,S.tg.chatId,text).then(function(){S.tgNote='واتبعت إشعار تليجرام.';okbox();return sendReport();})
    .catch(function(){S.tgNote='(إشعار التليجرام ما اتبعتش، بس الحفظ تمام)';okbox();});
+}
+/* تقرير الصورة: بيتبعت على تليجرام بعد البيان مباشرة، محدث بأرقام آخر 7 أيام */
+function reportCanvas(){
+  var rep=C.reportData(D);
+  var cv=C.drawReport(rep,document.createElement('canvas'),getComputedStyle(document.body).fontFamily);
+  return {rep:rep,cv:cv};
+}
+function sendReport(){
+  if(!S.tg||DEMO||!D)return Promise.resolve();
+  var o;try{o=reportCanvas();}catch(e){return Promise.resolve();}
+  return new Promise(function(res){o.cv.toBlob(res,'image/png');}).then(function(blob){
+    if(!blob)throw new Error('png');
+    return tgPhoto(S.tg.token,S.tg.chatId,blob,C.reportCaption(o.rep),'تقرير-'+S.date+'.png');
+  }).then(function(){S.tgNote='واتبعت البيان والتقرير على تليجرام.';okbox();})
+   .catch(function(){S.tgNote='واتبع البيان على تليجرام، بس صورة التقرير ما اتبعتش.';okbox();});
+}
+function tgPhoto(token,chat,blob,caption,name){
+  var b=new FormData();b.append('chat_id',chat);b.append('caption',caption||'');b.append('photo',blob,name||'report.png');
+  return fetch(tgUrl(token,'sendPhoto'),{method:'POST',body:b})
+   .then(function(r){return r.json();}).then(function(j){if(!j.ok)throw new Error(j.description||'telegram');return j;});
 }
 /* التوكن زي ما BotFather بيديه: أرقام:حروف. بنشيل المسافات وكلمة bot لو اتنسخت معاه، ومن غير تشفير للـ«:» عشان تليجرام بيرجع Not Found */
 function cleanTok(t){return String(t||'').replace(/\s+/g,'').replace(/^https?:\/\/api\.telegram\.org\//i,'').replace(/^bot/i,'').replace(/\/.*$/,'');}
