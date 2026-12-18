@@ -99,7 +99,7 @@ details.c summary{cursor:pointer;font-weight:800;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
 <script src="sync2.js"></script>
-<script src="engineer-core.js?v=20261218b"></script>
+<script src="engineer-core.js?v=20261218n"></script>
 <script>
 /* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
    لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
@@ -490,7 +490,7 @@ function sheet(){
    '<div><span>الرطوبة · المية</span><b>'+esc(g('hum'))+'% · '+C.fmt(C.n(g('wat')))+'</b></div></div>'+
    (C.medText(S.v.M).length?'<p style="margin:6px 0">'+C.medText(S.v.M).map(esc).join('<br>')+'</p>':'')+
    (warns.length?'<ul class="warn">'+warns.join('')+'</ul>':'<p><span class="pill pg">مفيش تنبيهات</span></p>')+
-   '<div class="row"><button type="button" id="copy">انسخ البيان للواتساب</button><button type="button" id="edit">عدّل</button></div><p class="sub" id="cnote" aria-live="polite"></p></div>';
+   '<div class="row"><button type="button" id="copy">انسخ البيان للواتساب</button>'+(S.tg?'<button type="button" id="tgsend">ابعت على تليجرام</button>':'')+'<button type="button" id="edit">عدّل</button></div><p class="sub" id="cnote" aria-live="polite"></p></div>';
 }
 
 /* ---------- الحفظ ---------- */
@@ -643,6 +643,9 @@ document.addEventListener('click',function(e){
   if(b.id==='out'||b.id==='out2'){auth.signOut();return;}
   if(b.id==='tgFind'){tgFind();return;}
   if(b.id==='tgSave'){tgSave();return;}
+  if(b.id==='tgsend'){if(S.mode==='clean'||!D)return;b.disabled=true;b.textContent='بيبعت…';
+    S.tgNote='';notify(C.compute(D,S.v),false);setTimeout(function(){var x=$('tgsend');if(x){x.disabled=false;x.textContent='ابعت على تليجرام';}},4000);
+    var cn=$('cnote');if(cn)cn.textContent='بيبعت البيان على تليجرام… النتيجة هتظهر فوق جنب «اتحفظت».';return;}
   if(b.id==='copy'){var r=S.mode==='clean'?null:C.compute(D,S.v);
     navigator.clipboard.writeText(S.mode==='clean'?C.cleanText(S.P,S.cv):fullText(r)).then(function(){var n=$('cnote2')||$('cnote');n.textContent='اتنسخ. افتح جروب الواتساب واعمل لصق.';})
      .catch(function(){var n=$('cnote2')||$('cnote');n.textContent='النسخ مش متاح هنا.';});}
