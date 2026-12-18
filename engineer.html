@@ -33,6 +33,7 @@ section.c h2{margin:0 0 4px;font-size:24px;display:flex;justify-content:space-be
 .lite{color:#d9d2c0}
 .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+input.tot{background:#eef3ee;font-weight:700;color:#1f7a57}
 @media(max-width:420px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 label{display:block;font-weight:700;font-size:16px}
 label small{font-weight:400;color:var(--mute);font-size:13px}
@@ -374,7 +375,8 @@ function render(){
   var bags=val('mode')==='bags';
   h+=D.houses.map(function(x){
     return '<section class="c"><h2>'+esc(x.name)+'<span class="pill pn">الموجود '+C.fmt(x.aliveStart)+'</span></h2><div class="g">'+
-      inp(x.id+'_dead','النافق',{step:1,hint:'من غير الإعدام'})+inp(x.id+'_culls','الإعدام',{step:1})+
+      inp(x.id+'_dead','النافق',{step:1})+inp(x.id+'_culls','الإعدام',{step:1})+
+      '<div><label for="'+x.id+'_tot">الإجمالي <small>نافق + إعدام</small></label><input id="'+x.id+'_tot" class="tot" readonly tabindex="-1" value="'+C.fmt(C.n(val(x.id+'_dead'))+C.n(val(x.id+'_culls')))+'"></div>'+
       (bags?inp(x.id+'_bags','العلف',{hint:'شكاير'}):'')+
       inp(x.id+'_w','الوزن',{hint:'جرام'+(x.lastW?' · امبارح '+C.fmt(x.lastW):'')})+
       inp(x.id+'_gas','جاز العنبر',{hint:'لتر، لو متاح'})+
@@ -447,6 +449,7 @@ function fullText(r){var t=C.sheetText(D,S.v,r,S.date),ml=C.medText(S.v.M);retur
 function g(id){return S.v[id]==null?'':S.v[id];}
 function calc(){
   var r=C.compute(D,S.v),fc=$('fcalc'),gc=$('gcalc');
+  D.houses.forEach(function(h){var t=$(h.id+'_tot');if(t)t.value=C.fmt(C.n(g(h.id+'_dead'))+C.n(g(h.id+'_culls')));});
   if(fc)fc.innerHTML=r.mode==='stock'
    ?'المتبقي امبارح '+C.fmt(r.prevRem)+(r.prevRemSrc==='count'?'':' <small>(من الحسابات)</small>')+' + الوارد '+C.fmt(r.feedInToday)+' − المتبقي النهارده '+C.fmt(r.rem)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b>'+(r.used>0?' · '+C.fmt(r.gpbAll)+' جم/طائر':'')
    :'الشكاير × '+C.fmt(r.bagKg)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b> · المتبقي في المزرعة <b>'+C.fmt(r.rem)+' كجم</b>';
@@ -599,6 +602,7 @@ document.addEventListener('input',function(e){
   if(S.mode==='clean'){if(S.cv&&(t.id==='cfw'||t.id==='cew'||t.id==='cnote')){S.cv[t.id.slice(1)]=t.value;t.classList.remove('bad');mark();}return;}
   if(!D)return;
   if(t.dataset.m&&medInput(t))return;
+  if(t.classList.contains('tot'))return;
   S.v[t.id]=t.value;t.classList.remove('bad');calc();mark();if(S.saved)sheet();
 });
 document.addEventListener('keydown',function(e){if(e.target.id==='cnew'&&e.key==='Enter'){e.preventDefault();var b=$('cadd');if(b)b.click();}});
