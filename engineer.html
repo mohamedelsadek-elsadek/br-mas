@@ -99,7 +99,7 @@ details.c summary{cursor:pointer;font-weight:800;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
 <script src="sync2.js"></script>
-<script src="engineer-core.js?v=20261218n"></script>
+<script src="engineer-core.js?v=20261219m"></script>
 <script>
 /* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
    لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
@@ -346,7 +346,9 @@ function ready(){
   S.v=C.initialValues(D);
   var dr=null;try{dr=JSON.parse(localStorage.getItem(draftKey())||'null');}catch(e){}
   if(dr&&typeof dr==='object'){Object.assign(S.v,dr);S.dirty=true;S.restored=true;}else S.restored=false;
-  if(!S.v.M){var mt=C.medToday(S.data,cyc,S.date);S.v.M={vac:mt.vac,drug:mt.drug};}
+  if(!S.v.M){var mt=C.medToday(S.data,cyc,S.date);S.v.M={vac:mt.vac,drug:mt.drug};
+    /* يوم جديد من غير أدوية: أدوية امبارح بتطلع جاهزة، والمهندس يشيل اللي خلص */
+    if(!D.farmRow&&!mt.vac.length&&!mt.drug.length){var cr=C.medCarry(S.data,cyc,S.date);if(cr.drug.length)S.v.M.drug=cr.drug;}}
   if(!S.v.M.vac.length)S.v.M.vac.push({item:'',qty:''});
   if(!S.v.M.drug.length)S.v.M.drug.push(newDrug());
   S.saved=!!D.farmRow&&!S.restored;
@@ -424,7 +426,8 @@ function medsHtml(){
   h+='<p class="sub" style="margin-top:10px"><b>الأدوية</b> <small>الجرعة = الكمية في السقوة</small></p>';
   h+=M.drug.map(function(x,i){
     var c=C.drugCalc(x),u=x.unit||'';
-    return '<div class="mrow"><h3>دوا '+(i+1)+(M.drug.length>1||x.item?'<button type="button" data-rm="drug" data-i="'+i+'">شيل</button>':'')+'</h3><div class="g">'+
+    var tag=x.carry?'<p class="sub" style="margin:0 0 6px">مكمّل من يوم '+esc(C.dmy(x.carry))+(x.day>1?' · النهارده اليوم '+x.day+' في الكورس':'')+'. لو الدوا خلص دوس «الدوا خلص».</p>':'';
+    return '<div class="mrow"><h3>دوا '+(i+1)+(M.drug.length>1||x.item?'<button type="button" data-rm="drug" data-i="'+i+'">'+(x.carry?'الدوا خلص':'شيل')+'</button>':'')+'</h3>'+tag+'<div class="g">'+
      mi('drug'+i+'_item','اسم الدوا',x.item,{list:'drugNames'})+
      '<div><label for="drug'+i+'_unit">الوحدة</label><select id="drug'+i+'_unit" data-m="1">'+C.UNITS.concat(C.UNITS.indexOf(u)<0&&u?[u]:[]).map(function(t){return '<option'+(t===u?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></div>'+
      mi('drug'+i+'_d1','جرعة أولى',x.d1,{hint:u})+mi('drug'+i+'_s1','عدد السقوات',x.s1)+

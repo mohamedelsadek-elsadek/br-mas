@@ -295,6 +295,18 @@ function medToday(data,cyc,date){
     others:all.filter(function(m){return m.src!=='eng';})
   };
 }
+/* أدوية مستمرة: أدوية آخر يوم اتسجل من الشاشة (امبارح أو أول امبارح) بتطلع جاهزة لليوم الجديد،
+   والمهندس يشيل اللي خلص. day = اليوم كام في الكورس (لو النهارده اتسجل). */
+function medCarry(data,cyc,date){
+  var eng=(data.medMoves||[]).filter(function(m){return m&&m._del==null&&m.cycleId===cyc.id&&m.src==='eng'&&m.kind==='drug'&&m.date<date&&m.date>=addDays(date,-2);});
+  if(!eng.length)return {date:'',drug:[]};
+  var last=eng.reduce(function(a,m){return m.date>a?m.date:a;},'');
+  var all=(data.medMoves||[]).filter(function(m){return m&&m._del==null&&m.cycleId===cyc.id&&m.kind==='drug';});
+  var days=function(item){var k=1,d=last;
+    while(all.some(function(m){return m.date===d&&String(m.item).trim()===item;})){k++;d=addDays(d,-1);}return k;};
+  var t=medToday({medMoves:eng.filter(function(m){return m.date===last;})},cyc,last);
+  return {date:last,drug:t.drug.map(function(x){var o=Object.assign({},x);delete o.id;o.carry=last;o.day=days(String(x.item).trim());return o;})};
+}
 /* أسماء اتكتبت قبل كده (من كل المزارع) عشان القايمة المنسدلة */
 function medNames(all,kind){
   var seen={},out=[];
@@ -638,6 +650,6 @@ function reportCaption(rep){
 return {drawPdfPages:drawPdfPages,pdfFromJpegs:pdfFromJpegs,refFC:refFC,reportData:reportData,drawReport:drawReport,reportCaption:reportCaption,refW:refW,refF:refF,n:n,num:num,fmt:fmt,uid:uid,todayCairo:todayCairo,addDays:addDays,dayName:dayName,dmy:dmy,ageOn:ageOn,placedTotal:placedTotal,
   prepare:prepare,initialValues:initialValues,compute:compute,validate:validate,blockers:blockers,warnings:warnings,
   buildWrites:buildWrites,applyWrites:applyWrites,sheetText:sheetText,
-  UNITS:UNITS,medToday:medToday,medNames:medNames,lastUnit:lastUnit,drugCalc:drugCalc,medValidate:medValidate,medWrites:medWrites,medText:medText,
+  UNITS:UNITS,medToday:medToday,medCarry:medCarry,medNames:medNames,lastUnit:lastUnit,drugCalc:drugCalc,medValidate:medValidate,medWrites:medWrites,medText:medText,
   cleanActs:cleanActs,cleanPrep:cleanPrep,cleanValidate:cleanValidate,cleanWrite:cleanWrite,cleanText:cleanText};
 });
