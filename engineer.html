@@ -72,6 +72,9 @@ tr.tot td{background:light-dark(#f3e3ad,#3a3320)}
 .kv b{font-size:21px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .row button{flex:1 1 160px;min-height:50px;border-radius:12px;border:2px solid var(--navy);background:transparent;color:var(--ink);font:700 17px Cairo,sans-serif;cursor:pointer}
+.chgbox{margin:8px 0;padding:8px 10px;border:2px solid #2e9e6b;border-radius:10px;background:#f1fbf5}
+.chgbox ul{margin:4px 0 0;padding:0 18px 0 0}.chgbox .old{color:#b3261e;text-decoration:line-through;font-weight:700}.chgbox .new{color:#0b7a4b;font-weight:800}
+td.chg{background:#d9f2e6;color:#0b5c40;font-weight:800;box-shadow:inset 0 0 0 2px #2e9e6b}
 .warn{margin:6px 0 0;padding:0;list-style:none}
 .warn li{margin:4px 0}
 .err{color:var(--red);font-weight:700;min-height:1.5em}
@@ -99,7 +102,7 @@ details.c summary{cursor:pointer;font-weight:800;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
 <script src="sync2.js"></script>
-<script src="engineer-core.js?v=20261219m"></script>
+<script src="engineer-core.js?v=20261220c"></script>
 <script>
 /* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
    لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
@@ -472,12 +475,27 @@ function okbox(){
 }
 function mark(){S.warnNeed='';S.confirmLow=false;if(S.saved)S.dirty=true;S.err='';keepDraft();okbox();}
 function pill(p){return p>0.2?'pr':p>0.1?'pa':'pg';}
+/* آخر تعديل على يوم متسجل: القديم بالأحمر والجديد بالأخضر */
+function lastChanges(){var f=D&&D.farmRow;return (f&&f.engChanges&&f.engChanges.length)?f:null;}
+function chgBox(){
+  var f=lastChanges();if(!f)return '';
+  var t=f.engEditAt?new Date(f.engEditAt).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
+  return '<div class="chgbox"><b>✏️ آخر تعديل'+(t?' الساعة '+esc(t):'')+'</b>'+(f.engEditBy?' <small>'+esc(String(f.engEditBy).replace(/^شاشة المهندس · /,''))+'</small>':'')+
+    '<ul>'+f.engChanges.map(function(c){return '<li>'+(c.h?esc(c.h)+' · ':'')+esc(c.l)+': <span class="old">'+esc(c.o)+'</span> ← <span class="new">'+esc(c.n)+'</span></li>';}).join('')+'</ul></div>';
+}
+function markChanges(box){
+  var f=lastChanges();if(!f||!box)return;
+  var col={dead:1,culls:1,feed:5,weight:7},trs=box.querySelectorAll('table tr');
+  f.engChanges.forEach(function(c){if(!c.h||col[c.k]==null)return;
+    var i=D.houses.findIndex(function(h){return h.name===c.h;});var tr=trs[i+1];
+    if(tr&&tr.children[col[c.k]])tr.children[col[c.k]].classList.add('chg');});
+}
 function sheet(){
   var r=C.compute(D,S.v),box=$('sheetBox');if(!box)return;
   var warns=C.warnings(D,r).map(function(w){return '<li><span class="pill '+w.c+'">'+esc(w.t)+'</span> '+esc(w.m)+'</li>';});
   var tot=r.tot;
   box.innerHTML='<div class="sheet"><h2>بيان '+esc(D.farm.name)+'</h2>'+
-   '<p class="sub" style="margin:2px 0 0">'+esc(C.dayName(S.date))+' '+esc(C.dmy(S.date))+' · عمر '+D.age+' يوم</p>'+
+   '<p class="sub" style="margin:2px 0 0">'+esc(C.dayName(S.date))+' '+esc(C.dmy(S.date))+' · عمر '+D.age+' يوم</p>'+chgBox()+
    '<div class="wrap"><table><tr><th>العنبر</th><th>نافق</th><th>تراكمي</th><th>%</th><th>الموجود</th><th>علف كجم</th><th>جم/طائر</th><th>الوزن</th><th>جاز لتر</th></tr>'+
    r.rows.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+C.fmt(x.dead)+(x.cul?' +'+C.fmt(x.cul)+' إعدام':'')+'</td><td>'+C.fmt(x.cum)+'</td><td><span class="pill '+pill(x.pct)+'">'+x.cumPct.toFixed(2)+'</span></td><td>'+C.fmt(x.now)+'</td><td>'+C.fmt(x.feed)+'</td><td>'+C.fmt(x.gpb)+'</td><td>'+(x.w?C.fmt(x.w)+(x.lastW?' <small>('+(x.w-x.lastW>=0?'+':'')+C.fmt(x.w-x.lastW)+')</small>':''):'-')+'</td><td>'+(x.gas==null?'-':C.fmt(x.gas))+'</td></tr>';}).join('')+
    (r.rows.length>1?'<tr class="tot"><td>الإجمالي</td><td>'+C.fmt(tot.dead)+'</td><td>'+C.fmt(tot.cum)+'</td><td>'+(tot.cum/Math.max(D.placed,1)*100).toFixed(2)+'</td><td>'+C.fmt(tot.now)+'</td><td>'+C.fmt(tot.feed)+'</td><td>'+C.fmt(r.gpbAll)+'</td><td>'+(r.avgW?C.fmt(r.avgW):'')+'</td><td>'+(tot.gas?C.fmt(tot.gas):'-')+'</td></tr>':'')+
@@ -494,6 +512,7 @@ function sheet(){
    (C.medText(S.v.M).length?'<p style="margin:6px 0">'+C.medText(S.v.M).map(esc).join('<br>')+'</p>':'')+
    (warns.length?'<ul class="warn">'+warns.join('')+'</ul>':'<p><span class="pill pg">مفيش تنبيهات</span></p>')+
    '<div class="row"><button type="button" id="copy">انسخ البيان للواتساب</button>'+(S.tg?'<button type="button" id="tgsend">ابعت على تليجرام</button>':'')+'<button type="button" id="edit">عدّل</button></div><p class="sub" id="cnote" aria-live="polite"></p></div>';
+  markChanges(box);
 }
 
 /* ---------- الحفظ ---------- */
@@ -511,6 +530,7 @@ function doSave(){
   var who=S.name||'';
   var opt={by:'شاشة المهندس · '+who,now:Date.now(),uid:C.uid};
   var plan=C.buildWrites(D,S.v,opt),mp=C.medWrites(D,S.v.M,opt);
+  S.lastCh=plan.changes||[];S.lastChAt=opt.now;
   Object.assign(plan.paths,mp.paths);
   S.saving=true;S.err='';S.slow=false;okbox();
   var slowT=setTimeout(function(){S.slow=true;okbox();},12000);
@@ -534,7 +554,8 @@ function doSave(){
 }
 function notify(r,wasEdit){
   if(!S.tg)return;
-  var text=fullText(r)+(wasEdit?'\n(تعديل)':'')+'\n— '+(S.name||'');
+  var ct=wasEdit&&S.lastCh&&S.lastCh.length?C.changesText(S.lastCh,S.lastChAt)+'\n\n':'';S.lastCh=[];
+  var text=ct+fullText(r)+(wasEdit?'\n(تعديل)':'')+'\n— '+(S.name||'');
   if(DEMO){S.tgNote='وكان هيتبعتلك إشعار تليجرام.';okbox();return;}
   tgSend(S.tg.token,S.tg.chatId,text).then(function(){S.tgNote='واتبعت إشعار تليجرام.';okbox();return sendReport();})
    .catch(function(){S.tgNote='(إشعار التليجرام ما اتبعتش، بس الحفظ تمام)';okbox();});

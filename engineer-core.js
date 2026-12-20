@@ -250,9 +250,28 @@ function buildWrites(D,v,opt){
     if(own){var d={id:own.id,_del:now,_ts:now,farmId:fid};paths['feedMoves/'+own.id]=d;rows.feedMoves.push(d);}
     delete f.engFeedInId;
   }
+  /* تعديل على يوم متسجل: نسجل اللي اتغيّر في آخر تعديل بس (القديم والجديد) عشان يظهر بلون مختلف */
+  if(D.farmRow){
+    var ch=[];
+    D.houses.forEach(function(h,i){var o=rows.daily[i],p=h.row||{};
+      HOUSE_TRACK.forEach(function(t){if(diffVal(p[t[0]],o[t[0]]))ch.push({h:h.name,k:t[0],l:t[1],o:showVal(p[t[0]]),n:showVal(o[t[0]])});});});
+    FARM_TRACK.forEach(function(t){if(diffVal(base[t[0]],f[t[0]]))ch.push({h:'',k:t[0],l:t[1],o:showVal(base[t[0]]),n:showVal(f[t[0]])});});
+    var oldFin=own?n(own.qty):0;if(diffVal(oldFin,fin))ch.push({h:'',k:'feedIn',l:'وارد العلف',o:showVal(oldFin),n:showVal(fin)});
+    if(ch.length){f.engChanges=ch;f.engEditAt=now;f.engEditBy=by;}
+  }else{delete f.engChanges;delete f.engEditAt;delete f.engEditBy;}
   f._ts=now;f._by=by;
   paths['daily/'+f.id]=f;rows.daily.push(f);
-  return {paths:paths,rows:rows,result:r};
+  return {paths:paths,rows:rows,result:r,changes:(D.farmRow&&f.engEditAt===now)?f.engChanges:[]};
+}
+var HOUSE_TRACK=[['dead','النافق'],['culls','الإعدام'],['feed','العلف'],['weight','الوزن']];
+var FARM_TRACK=[['tempHi','أعلى حرارة'],['tempLo','أقل حرارة'],['tempOut','حرارة برّه'],['humidity','الرطوبة'],['water','المية'],['gasRem','الجاز المتبقي'],['gasIn','وارد الجاز'],['drinkers','السقايات'],['workers','العمال'],['vacation','الإجازات'],['notes','الملاحظات']];
+function showVal(v){if(v==null||v==='')return '-';var x=Number(v);return (typeof v==='number'||(String(v).trim()!==''&&isFinite(x)))?String(Math.round(x*10)/10):String(v);}
+function diffVal(a,b){return showVal(a)!==showVal(b)&&!(showVal(a)==='-'&&showVal(b)==='0')&&!(showVal(a)==='0'&&showVal(b)==='-');}
+/* نص التعديل للتليجرام: 🔴 القديم ← 🟢 الجديد */
+function changesText(ch,at){
+  if(!ch||!ch.length)return '';
+  var t=at?new Date(at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
+  return ['✏️ تعديل'+(t?' الساعة '+t:'')+' — اللي اتغيّر بس:'].concat(ch.map(function(c){return (c.h?c.h+' · ':'')+c.l+': 🔴 '+c.o+' ← 🟢 '+c.n;})).join('\n');
 }
 function applyWrites(data,plan){
   Object.keys(plan.paths).forEach(function(p){
@@ -650,6 +669,6 @@ function reportCaption(rep){
 return {drawPdfPages:drawPdfPages,pdfFromJpegs:pdfFromJpegs,refFC:refFC,reportData:reportData,drawReport:drawReport,reportCaption:reportCaption,refW:refW,refF:refF,n:n,num:num,fmt:fmt,uid:uid,todayCairo:todayCairo,addDays:addDays,dayName:dayName,dmy:dmy,ageOn:ageOn,placedTotal:placedTotal,
   prepare:prepare,initialValues:initialValues,compute:compute,validate:validate,blockers:blockers,warnings:warnings,
   buildWrites:buildWrites,applyWrites:applyWrites,sheetText:sheetText,
-  UNITS:UNITS,medToday:medToday,medCarry:medCarry,medNames:medNames,lastUnit:lastUnit,drugCalc:drugCalc,medValidate:medValidate,medWrites:medWrites,medText:medText,
+  UNITS:UNITS,medToday:medToday,medCarry:medCarry,changesText:changesText,medNames:medNames,lastUnit:lastUnit,drugCalc:drugCalc,medValidate:medValidate,medWrites:medWrites,medText:medText,
   cleanActs:cleanActs,cleanPrep:cleanPrep,cleanValidate:cleanValidate,cleanWrite:cleanWrite,cleanText:cleanText};
 });
