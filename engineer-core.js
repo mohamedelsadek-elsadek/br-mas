@@ -76,7 +76,10 @@ function prepare(cyc,farm,data,date){
   var mToday=moves.filter(function(m){return m.date===date;});
   var ownId=farmRow&&farmRow.engFeedInId;
   var ownFeedIn=ownId?mToday.find(function(m){return m.id===ownId;})||null:null;
-  var others=mToday.filter(function(m){return !ownFeedIn||m.id!==ownFeedIn.id;});
+  /* وارد بعد تقفيل البيان: بيدخل على المتبقي بس، ومش بيدخل في استهلاك اليوم ده */
+  var lateId=farmRow&&farmRow.engFeedLateId;
+  var ownFeedLate=lateId?mToday.find(function(m){return m.id===lateId;})||null:null;
+  var others=mToday.filter(function(m){return (!ownFeedIn||m.id!==ownFeedIn.id)&&(!ownFeedLate||m.id!==ownFeedLate.id);});
   var age=ageOn(cyc,date);
   /* الجاز */
   var gasRows=prevFarms.filter(function(r){return r.gasRem!=null&&r.gasRem!==''&&(Number(r.gasRem)>0||Number(r.gasCum)>0);});
@@ -99,7 +102,7 @@ function prepare(cyc,farm,data,date){
   return {cyc:cyc,farm:farm,data:data,date:date,age:age,houses:houses,placed:placedTotal(cyc),
     farmRow:dayDone?farmRow:null,anyFarmRow:farmRow,otherShifts:otherShifts,prevFarm:prevFarm,
     feedInBefore:gross(mBefore),usedBefore:usedBefore,bookRem:bookRem,prevRem:prevRem,prevRemSrc:yFarm?'count':'book',
-    feedInOthers:net(others),feedInOthersGross:gross(others),ownFeedIn:ownFeedIn,
+    feedInOthers:net(others),feedInOthersGross:gross(others),ownFeedIn:ownFeedIn,ownFeedLate:ownFeedLate,
     defaultMode:(farmRow&&farmRow.feedMode)||(prevFarm&&prevFarm.feedMode)||(age<14?'bags':'stock'),
     defaultBagKg:(farmRow&&Number(farmRow.bagKg))||(prevFarm&&Number(prevFarm.bagKg))||50,
     prevGasRem:prevGasRem,prevGasCum:prevGasCum,prevGasDate:prevGasDate,gasLog:gasLog};
@@ -118,8 +121,9 @@ function initialValues(D){
     v[h.id+'_bags']=r&&r.bags!=null?s(r.bags):(r&&Number(r.feed)>0&&v.mode==='bags'?s(r1(Number(r.feed)/D.defaultBagKg)):'');
   });
   v.fin=D.ownFeedIn?s(D.ownFeedIn.qty):'';
+  v.flate=D.ownFeedLate?s(D.ownFeedLate.qty):'';
   v.frem='';
-  if(fr&&fr.feedRemSrc==='count'&&fr.feedRem!=null)v.frem=s(fr.feedRem);
+  if(fr&&fr.feedRemSrc==='count'&&fr.feedRem!=null)v.frem=s(fr.feedRemCount!=null&&fr.feedRemCount!==''?fr.feedRemCount:fr.feedRem);
   else if(fr&&v.mode!=='bags'){
     /* يوم متسجل من البرنامج الكبير من غير متبقي: نحسبه من الحسابات عشان التعديل ما يغيّرش الاستهلاك */
     var fedToday=D.houses.reduce(function(a,h){return a+(h.row?Number(h.row.feed)||0:0);},0);
@@ -144,7 +148,7 @@ function initialValues(D){
 function compute(D,v){
   var mode=v.mode==='bags'?'bags':'stock';
   var bagKg=n(v.bagKg)||50;
-  var feedInToday=D.feedInOthers+n(v.fin);
+  var late=n(v.flate),feedInToday=D.feedInOthers+n(v.fin);
   var alive=D.houses.map(function(h){return Math.max(h.aliveStart,0);});
   var sumAlive=alive.reduce(function(a,b){return a+b;},0)||1;
   var used,rem,feeds;
@@ -153,10 +157,11 @@ function compute(D,v){
     used=rem==null?0:D.prevRem+feedInToday-rem;
     feeds=alive.map(function(a){return used*a/sumAlive;});
     if(rem==null)rem=D.prevRem+feedInToday;
+    rem+=late; /* المتبقي بعد ما الوارد المتأخر دخل */
   }else{
     feeds=D.houses.map(function(h){return n(v[h.id+'_bags'])*bagKg;});
     used=feeds.reduce(function(a,b){return a+b;},0);
-    rem=D.prevRem+feedInToday-used;
+    rem=D.prevRem+feedInToday+late-used;
   }
   var rows=D.houses.map(function(h,i){
     var dead=n(v[h.id+'_dead']),cul=n(v[h.id+'_culls']);
@@ -169,9 +174,9 @@ function compute(D,v){
   var tot=rows.reduce(function(a,x){return {dead:a.dead+x.dead+x.cul,cum:a.cum+x.cum,now:a.now+x.now,feed:a.feed+x.feed,gas:a.gas+(x.gas||0)};},{dead:0,cum:0,now:0,feed:0,gas:0});
   var ws=rows.filter(function(x){return x.w>0;});
   var gin=n(v.gin),grem=num(v.grem);
-  return {mode:mode,bagKg:bagKg,feedInToday:feedInToday,used:used,rem:rem,prevRem:D.prevRem,prevRemSrc:D.prevRemSrc,
+  return {mode:mode,bagKg:bagKg,feedInToday:feedInToday,late:late,remCount:mode==='stock'?num(v.frem):null,used:used,rem:rem,prevRem:D.prevRem,prevRemSrc:D.prevRemSrc,
     rows:rows,tot:tot,gpbAll:used/Math.max(tot.now,1)*1000,avgW:ws.length?Math.round(sum(ws,function(x){return x.w;})/ws.length):0,
-    feedInCum:D.feedInBefore+D.feedInOthersGross+n(v.fin),usedCum:D.usedBefore+used,days:used>0?rem/used:0,
+    feedInCum:D.feedInBefore+D.feedInOthersGross+n(v.fin)+late,usedCum:D.usedBefore+used,days:used>0?rem/used:0,
     gin:gin,grem:grem,prevGasRem:D.prevGasRem,gasUsed:grem==null?0:D.prevGasRem+gin-grem,gasHouses:tot.gas,
     gasDays:gasDays(D),gasWeek:gasWeek(D,grem==null?null:D.prevGasRem+gin-grem)};
 }
@@ -257,8 +262,19 @@ function buildWrites(D,v,opt){
       HOUSE_TRACK.forEach(function(t){if(diffVal(p[t[0]],o[t[0]]))ch.push({h:h.name,k:t[0],l:t[1],o:showVal(p[t[0]]),n:showVal(o[t[0]])});});});
     FARM_TRACK.forEach(function(t){if(diffVal(base[t[0]],f[t[0]]))ch.push({h:'',k:t[0],l:t[1],o:showVal(base[t[0]]),n:showVal(f[t[0]])});});
     var oldFin=own?n(own.qty):0;if(diffVal(oldFin,fin))ch.push({h:'',k:'feedIn',l:'وارد العلف',o:showVal(oldFin),n:showVal(fin)});
+    var oldLate=D.ownFeedLate?n(D.ownFeedLate.qty):0;if(diffVal(oldLate,n(v.flate)))ch.push({h:'',k:'feedInLate',l:'وارد بعد التقفيل',o:showVal(oldLate),n:showVal(n(v.flate))});
     if(ch.length){f.engChanges=ch;f.engEditAt=now;f.engEditBy=by;}
   }else{delete f.engChanges;delete f.engEditAt;delete f.engEditBy;}
+  var late=n(v.flate),ownL=D.ownFeedLate;
+  if(late>0){
+    var ml=ownL?JSON.parse(JSON.stringify(ownL)):{id:mk('fm'),type:'in',cycleId:cyc.id,farmId:fid,date:D.date,other:null};
+    ml.qty=late;ml.farmId=fid;ml.late=true;ml.note='وارد بعد تقفيل البيان (داخل على المتبقي، ومش في استهلاك اليوم)';ml._ts=now;ml._by=by;
+    paths['feedMoves/'+ml.id]=ml;rows.feedMoves.push(ml);f.engFeedLateId=ml.id;f.feedInLate=late;
+  }else{
+    if(ownL){var dl={id:ownL.id,_del:now,_ts:now,farmId:fid};paths['feedMoves/'+ownL.id]=dl;rows.feedMoves.push(dl);}
+    delete f.engFeedLateId;delete f.feedInLate;
+  }
+  if(r.mode==='stock'&&r.remCount!=null)f.feedRemCount=Math.round(r.remCount);else delete f.feedRemCount;
   f._ts=now;f._by=by;
   paths['daily/'+f.id]=f;rows.daily.push(f);
   return {paths:paths,rows:rows,result:r,changes:(D.farmRow&&f.engEditAt===now)?f.engChanges:[]};
@@ -288,7 +304,7 @@ function sheetText(D,v,r,date){
   r.rows.forEach(function(x){
     L.push(x.name+': نافق '+fmt(x.dead)+(x.cul?' + إعدام '+fmt(x.cul):'')+'، تراكمي '+fmt(x.cum)+' ('+x.cumPct.toFixed(2)+'%)، الموجود '+fmt(x.now)+'، علف '+fmt(x.feed)+' كجم ('+fmt(x.gpb)+' جم/طائر)، وزن '+(x.w?fmt(x.w):'-')+(x.gas!=null?'، جاز '+fmt(x.gas)+' لتر':''));
   });
-  L.push('العلف: وارد النهارده '+fmt(r.feedInToday)+'، استهلاك '+fmt(r.used)+'، المتبقي '+fmt(r.rem)+' كجم'+(r.days?' (يكفي '+r.days.toFixed(1)+' يوم)':''));
+  L.push('العلف: وارد النهارده '+fmt(r.feedInToday)+'، استهلاك '+fmt(r.used)+'، المتبقي '+fmt(r.rem)+' كجم'+(r.late?' (منهم '+fmt(r.late)+' وارد بعد تقفيل البيان، داخلين في استهلاك بكرة)':'')+(r.days?' (يكفي '+r.days.toFixed(1)+' يوم)':''));
   if(r.grem!=null){
     L.push('الجاز: وارد '+fmt(r.gin)+'، استهلاك '+fmt(r.gasUsed)+' لتر'+(r.gasDays>1?' (عن '+r.gasDays+' أيام من '+dmy(D.prevGasDate)+')':'')+'، المتبقي '+fmt(r.grem)+' لتر');
     if(r.gasWeek)L.push('جاز آخر 7 أيام: '+fmt(r.gasWeek.used)+' لتر، متوسط '+fmt(r.gasWeek.perDay)+' لتر في اليوم');

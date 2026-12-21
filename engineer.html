@@ -102,7 +102,7 @@ details.c summary{cursor:pointer;font-weight:800;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
 <script src="sync2.js"></script>
-<script src="engineer-core.js?v=20261220c"></script>
+<script src="engineer-core.js?v=20261221f"></script>
 <script>
 /* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
    لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
@@ -391,7 +391,8 @@ function render(){
   h+='<section class="c"><h2>المزرعة كلها</h2><p class="sub">العلف</p>'+
     '<div class="seg"><button type="button" data-mode="bags" aria-pressed="'+bags+'">بادي بالشكاير</button><button type="button" data-mode="stock" aria-pressed="'+(!bags)+'">من السايلو (رصيد)</button></div>'+
     '<div class="g">'+inp('fin','وارد علف النهارده',{hint:'كجم'+(D.feedInOthers?' · غير '+C.fmt(D.feedInOthers)+' متسجلين':'')})+
-    (bags?inp('bagKg','وزن الشكارة',{hint:'كجم'}):inp('frem','العلف المتبقي في المزرعة',{hint:'كجم'}))+'</div>'+
+    (bags?inp('bagKg','وزن الشكارة',{hint:'كجم'}):inp('frem','العلف المتبقي في المزرعة',{hint:'كجم'}))+
+    inp('flate','وارد بعد تقفيل البيان',{hint:'كجم، بيدخل على المتبقي ومش في استهلاك النهارده'})+'</div>'+
     '<div class="calc" id="fcalc"></div>'+
     '<p class="sub" style="margin-top:12px">الجاز</p><div class="g">'+inp('gin','وارد جاز النهارده',{hint:'لتر، صفر لو مفيش'})+inp('grem','المتبقي في التانك (لازم)',{hint:'لتر، اقرا التانك كل يوم'})+'</div>'+
     '<div class="calc" id="gcalc"></div>'+
@@ -457,7 +458,7 @@ function calc(){
   var r=C.compute(D,S.v),fc=$('fcalc'),gc=$('gcalc');
   D.houses.forEach(function(h){var t=$(h.id+'_tot');if(t)t.value=C.fmt(C.n(g(h.id+'_dead'))+C.n(g(h.id+'_culls')));});
   if(fc)fc.innerHTML=r.mode==='stock'
-   ?'المتبقي امبارح '+C.fmt(r.prevRem)+(r.prevRemSrc==='count'?'':' <small>(من الحسابات)</small>')+' + الوارد '+C.fmt(r.feedInToday)+' − المتبقي النهارده '+C.fmt(r.rem)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b>'+(r.used>0?' · '+C.fmt(r.gpbAll)+' جم/طائر':'')
+   ?'المتبقي امبارح '+C.fmt(r.prevRem)+(r.prevRemSrc==='count'?'':' <small>(من الحسابات)</small>')+' + الوارد '+C.fmt(r.feedInToday)+' − المتبقي النهارده '+C.fmt(r.remCount!=null?r.remCount:r.rem-r.late)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b>'+(r.used>0?' · '+C.fmt(r.gpbAll)+' جم/طائر':'')+(r.late?'<br>وارد بعد التقفيل '+C.fmt(r.late)+' ← المتبقي يبقى <b>'+C.fmt(r.rem)+' كجم</b>، والوارد ده بيدخل في استهلاك بكرة':'')
    :'الشكاير × '+C.fmt(r.bagKg)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b> · المتبقي في المزرعة <b>'+C.fmt(r.rem)+' كجم</b>';
   if(gc)gc.innerHTML=(r.grem==null?'اكتب المتبقي في التانك':(r.gasDays>1?'آخر قراية ('+C.dmy(D.prevGasDate)+') ':'المتبقي امبارح ')+C.fmt(r.prevGasRem)+' + الوارد '+C.fmt(r.gin)+' − المتبقي '+C.fmt(r.grem)+' = <b>'+C.fmt(r.gasUsed)+' لتر</b>')+
    (r.gasHouses>0&&r.grem!=null?(Math.abs(r.gasUsed-r.gasHouses)>50?' <span class="pill pa">مجموع العنابر '+C.fmt(r.gasHouses)+' لتر، مش مطابق</span>':' <span class="pill pg">مطابق لمجموع العنابر</span>'):'');
