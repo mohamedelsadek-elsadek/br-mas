@@ -562,6 +562,101 @@ function ensureDeviceName(){
  return deviceName();
 }
 const BAKKEY='poultry_erp_backups_v1';
+/* ===== تخزين محلي مضغوط =====
+   المساحة (~5MB) مشتركة بين كل البرامج، والداتابيز لوحدها كانت واخدة 44% منها.
+   DBKEYZ = النسخة المضغوطة. لو DBKEY القديم موجود يبقى هو الأحدث (إصدار أقدم كتبه) فبيتقري الأول. */
+const DBKEYZ='poultry_erp_db_z1';
+/* ضغط سريع (LZ77 بنمط LZ4) + تخزين 15 بت في الحرف. بيرجّع نص آمن لـlocalStorage */
+function zPack(str){
+ const b=new TextEncoder().encode(str),n=b.length,HB=15;
+ const ht=new Int32Array(1<<HB).fill(-1),out=new Uint8Array(n+(n>>7)+64);let o=0,i=0,lit=0;
+ const len=v=>{while(v>=255){out[o++]=255;v-=255;}out[o++]=v;};
+ const emit=(end,m,d)=>{const L=end-lit,ml=m?m-4:0;out[o++]=((L<15?L:15)<<4)|(ml<15?ml:15);if(L>=15)len(L-15);
+  if(L<32){for(let k=lit;k<end;k++)out[o++]=b[k];}else{out.set(b.subarray(lit,end),o);o+=L;}
+  if(m){out[o++]=d&255;out[o++]=(d>>8)&255;out[o++]=d>>16;if(ml>=15)len(ml-15);}};
+ while(i+4<=n){
+  const w=b[i]|(b[i+1]<<8)|(b[i+2]<<16)|(b[i+3]<<24),h=Math.imul(w,0x9E3779B1)>>>(32-HB),p=ht[h];ht[h]=i;
+  if(p>=0&&i-p<0xFFFFFF&&b[p]===b[i]&&b[p+1]===b[i+1]&&b[p+2]===b[i+2]&&b[p+3]===b[i+3]){
+   let m=4;while(i+m<n&&b[p+m]===b[i+m])m++;
+   emit(i,m,i-p);i+=m;lit=i;
+  }else i++;
+ }
+ emit(n,0,0);
+ /* كل 15 بت = حرف من 0x20 لـ0x801F (بعيد عن الحروف الممنوعة) */
+ const cu=new Uint16Array(Math.ceil(o*8/15));let q=0,acc=0,bits=0;
+ for(let k=0;k<o;k++){acc=(acc<<8)|out[k];bits+=8;if(bits>=15){bits-=15;cu[q++]=(acc>>>bits)+32;acc&=(1<<bits)-1;}}
+ if(bits)cu[q++]=((acc<<(15-bits))&0x7FFF)+32;
+ let s=n+','+o+';';for(let k=0;k<q;k+=8192)s+=String.fromCharCode.apply(null,cu.subarray(k,Math.min(q,k+8192)));
+ return s;
+}
+function zUnpack(s){
+ const x=s.indexOf(';'),hd=s.slice(0,x).split(','),n=+hd[0],o=+hd[1];if(!(x>0&&x<24&&n>=0&&o>=0))throw new Error('bad header');
+ const src=new Uint8Array(o),out=new Uint8Array(n);let k=0,acc=0,bits=0;
+ for(let i=x+1;i<s.length;i++){acc=(acc<<15)|(s.charCodeAt(i)-32);bits+=15;while(bits>=8){bits-=8;if(k<o)src[k++]=acc>>>bits;acc&=(1<<bits)-1;}}
+ if(k!==o)throw new Error('short');
+ let i=0,p=0;
+ while(i<o){
+  const t=src[i++];let L=t>>4,c;if(L===15)do{c=src[i++];L+=c;}while(c===255);
+  if(i+L>o||p+L>n)throw new Error('bad literal');for(let e=0;e<L;e++)out[p++]=src[i++];
+  if(i>=o)break;
+  const d=src[i]|(src[i+1]<<8)|(src[i+2]<<16);i+=3;let m=t&15;if(m===15)do{c=src[i++];m+=c;}while(c===255);m+=4;
+  if(!d||d>p||p+m>n)throw new Error('bad match');for(let e=0;e<m;e++,p++)out[p]=out[p-d];
+ }
+ if(p!==n)throw new Error('bad size');
+ return new TextDecoder('utf-8',{fatal:true}).decode(out);
+}
+let LAST_Z=null;
+function dbWrite(){
+ const str=JSON.stringify(DB);let z=null;
+ try{z=zPack(str);}catch(e){console.warn('zPack',e);}
+ const raw=localStorage.getItem(DBKEY);
+ if(z===null){localStorage.setItem(DBKEY,str);localStorage.removeItem(DBKEYZ);LAST_Z=null;return;}
+ if(raw===null){localStorage.setItem(DBKEYZ,z);LAST_Z=z;return;}
+ /* أول مرة: نتأكد إن المضغوط بيرجع زي الأصل حرف بحرف قبل ما نشيل القديم */
+ if(zUnpack(z)!==str){localStorage.setItem(DBKEY,str);return;}
+ idbPut('raw-before-zip',{ts:Date.now(),data:raw}).catch(()=>{});
+ localStorage.removeItem(DBKEY);
+ try{localStorage.setItem(DBKEYZ,z);LAST_Z=z;}catch(e){localStorage.setItem(DBKEY,raw);throw e;}
+}
+/* ⚡ الكتابة بعد ما الشاشة ترد (وكذا حفظ ورا بعض = كتابة واحدة). ولو الصفحة هتتقفل أو تروح للخلفية بنكتب فوراً */
+let _dbWT=null;
+function dbWriteSoon(){if(!_dbWT)_dbWT=setTimeout(dbFlush,40);}
+function dbFlush(){
+ if(!_dbWT)return;clearTimeout(_dbWT);_dbWT=null;
+ try{dbWrite();}
+ catch(e){console.warn('dbWrite',e);toast('❌ مساحة الجهاز ممتلئة ومقدرتش أحفظ عليه — سيب البرنامج مفتوح والنت شغال لحد ما الرفع يخلص، وماتمسحش بيانات الموقع من إعدادات المتصفح',1);return;}
+ autoBackup();
+}
+window.addEventListener('pagehide',dbFlush);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dbFlush();});
+function dbRead(){
+ const raw=localStorage.getItem(DBKEY);
+ if(raw){try{return JSON.parse(raw);}catch(e){console.warn('raw db',e);}}
+ const z=localStorage.getItem(DBKEYZ);if(!z)return null;
+ try{return JSON.parse(zUnpack(z));}
+ catch(e){console.error('zip db',e);idbPut('damaged-'+Date.now(),{z}).catch(()=>{});return null;}
+}
+/* النسخ اليومية في IndexedDB (مخزن كبير) — كل يوم سجل لوحده */
+let _brIdb=null;
+function brIdb(){
+ if(!_brIdb){_brIdb=new Promise((res,rej)=>{const q=indexedDB.open('brmas',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});
+  _brIdb.catch(()=>{_brIdb=null;});}
+ return _brIdb;
+}
+function idbTx(fn){return brIdb().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');fn(t.objectStore('kv'));t.oncomplete=()=>res();t.onerror=t.onabort=()=>rej(t.error);}));}
+function idbPut(k,v){return new Promise(r=>r()).then(()=>idbTx(o=>o.put(v,k)));}
+function idbDrop(k){return new Promise(r=>r()).then(()=>idbTx(o=>o.delete(k)));}
+let BAKS={},BAKS_READY=false;
+async function initBackups(){
+ const d=await brIdb();
+ const got=await new Promise((res,rej)=>{const o={},q=d.transaction('kv').objectStore('kv').openCursor();
+  q.onsuccess=()=>{const c=q.result;if(!c)return res(o);if(String(c.key).startsWith('bak:'))o[c.key.slice(4)]=c.value;c.continue();};q.onerror=()=>rej(q.error);});
+ let old={};try{old=JSON.parse(localStorage.getItem(BAKKEY))||{};}catch(e){}
+ for(const k of Object.keys(old))if(!got[k]||(got[k].ts||0)<(old[k].ts||0)){await idbPut('bak:'+k,old[k]);got[k]=old[k];}
+ localStorage.removeItem(BAKKEY);
+ BAKS=got;BAKS_READY=true;
+}
 const SHIFTS=[
  {id:'s1',name:'الفترة 1',time:'12 ظهراً – 6 مساءً'},
  {id:'s2',name:'الفترة 2',time:'6 مساءً – 12 منتصف الليل'},
@@ -691,7 +786,7 @@ function fbInit(){
   const _res=mergeDB(DB,remote);
   DB=_res.db;
   invalidateCache();
-  try{localStorage.setItem(DBKEY,JSON.stringify(DB));}catch(e){}
+  try{dbWrite();}catch(e){}
   FB_REMOTE=false;
   // ⚡ v71: علم التغيير من الدمج نفسه بدل stableEq (كانت أغلى عملية في الكود —
   // ترتيب recursive لمفاتيح الداتابيز كلها مرتين). نرفع فقط لو المحلي أضاف/كسب فعلاً
@@ -875,7 +970,7 @@ function fbPush(){
       const v=snap.val();
       /* لو الدمج جاب صفوف من جهاز تاني والمستخدم ماعدّلش حاجة أثناء الرفع → حدّث الشاشة */
       if(v&&JSON.stringify(fbSafe(DB))===localStr&&JSON.stringify(v)!==localStr){
-       FB_REMOTE=true;DB=normalizeDB(v);invalidateCache();try{localStorage.setItem(DBKEY,JSON.stringify(DB));}catch(_e){}FB_REMOTE=false;
+       FB_REMOTE=true;DB=normalizeDB(v);invalidateCache();try{dbWrite();}catch(_e){}FB_REMOTE=false;
        clearTimeout(_syncRenderT);_syncRenderT=setTimeout(()=>{const typing=document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);const modalOpen=document.getElementById('modalBg')&&document.getElementById('modalBg').classList.contains('show');if(ME&&document.getElementById('app').style.display!=='none'&&!typing&&!modalOpen){go(CUR);}},300);
       }
      }catch(_e){}
@@ -919,7 +1014,7 @@ function cloudPullNow(){
  if(!confirm('جلب البيانات من السحابة؟ ستحل محل البيانات المحلية.'))return;
  FB_DB.ref('erp').once('value').then(snap=>{const d=snap.val();
  if(!d){toast('لا توجد بيانات في السحابة',1);return;}
- DB=normalizeDB(d);localStorage.setItem(DBKEY,JSON.stringify(DB));
+ DB=normalizeDB(d);dbWrite();
  toast('تم جلب البيانات من السحابة ✓');renderApp();});
 }
 function updateSyncBadge(txt,err){
@@ -945,6 +1040,7 @@ function saveDeviceName(){
  setDeviceName(v);toast('تم حفظ اسم الجهاز ✓');updateRevIndicator();
 }
 let DB=load();
+initBackups().catch(e=>console.warn('backups',e));
 /* بصمات آخر حفظ لكل صف — عشان نعرف الصف اللي اتعدل فعلاً ونبصمه بـ_ts،
    بدل ما نبصم الصفوف الجديدة بس (كانت التعديلات بتفضل بنفس _ts القديم
    فالأجهزة التانية بترفضها في الدمج) */
@@ -956,7 +1052,7 @@ function syncRowSigs(coll){
   Object.keys(ROW_SIG[coll]).forEach(id=>{if(!seen[id])delete ROW_SIG[coll][id];});
 }
 function resetRowSigs(){ROW_SIG={};}
-function load(){try{const r=localStorage.getItem(DBKEY);const d=r?JSON.parse(r):defaultDB();return normalizeDB(d);}catch(e){return defaultDB();}}
+function load(){try{const d=dbRead()||defaultDB();return normalizeDB(d);}catch(e){return defaultDB();}}
 function normalizeDB(d){
  if(!d||typeof d!=='object')return defaultDB();
  const def=defaultDB();
@@ -1019,28 +1115,11 @@ function save(){
     Object.keys(ROW_SIG[k]).forEach(id=>{if(!seen[id])delete ROW_SIG[k][id];});
   });
  }
- try{
-  localStorage.setItem(DBKEY,JSON.stringify(DB));
- }catch(e){
-  // امتلأ التخزين (شائع على Safari/الماك) — امسح النسخ الاحتياطية المحلية القديمة وحاول تاني
-  try{
-   const baks=loadBackups();
-   const days=Object.keys(baks).filter(k=>!k.startsWith('_')).sort();
-   while(days.length>3){delete baks[days.shift()];}
-   localStorage.setItem(BAKKEY,JSON.stringify(baks));
-   localStorage.setItem(DBKEY,JSON.stringify(DB));
-   toast('⚠️ التخزين المحلي كان ممتلئاً — تم تنظيف نسخ قديمة والحفظ نجح');
-  }catch(e2){
-   try{localStorage.removeItem(BAKKEY);localStorage.setItem(DBKEY,JSON.stringify(DB));
-    toast('⚠️ تم مسح النسخ المحلية لإفساح مساحة — النسخ السحابية سليمة');}
-   catch(e3){toast('❌ التخزين المحلي ممتلئ! البيانات محفوظة سحابياً فقط — نظّف بيانات الموقع من إعدادات المتصفح',1);}
-  }
- }
- autoBackup();
+ dbWriteSoon();
  if(FB_ON)fbPush();else if(typeof showSaved==='function')showSaved();
  updateRevIndicator();
 }
-function loadBackups(){try{return JSON.parse(localStorage.getItem(BAKKEY))||{};}catch(e){return {};}}
+function loadBackups(){return BAKS;}
 // ضغط LZW بسيط لتوفير مساحة النسخ الاحتياطية (بدون مكتبات خارجية)
 function lzwCompress(str){
  const data=unescape(encodeURIComponent(str+'')); // UTF-8 → كل بايت في نطاق 0-255 (يدعم العربي)
@@ -1069,46 +1148,38 @@ function lzwDecompress(comp){
 // يقرأ بيانات نسخة سواء كانت مضغوطة (c) أو قديمة غير مضغوطة (data)
 function backupData(bak){
  if(!bak)return null;
+ if(bak.z){try{return JSON.parse(zUnpack(bak.z));}catch(e){return null;}}
  if(bak.data)return bak.data; // نسخة قديمة
  if(bak.c){try{return JSON.parse(lzwDecompress(bak.c));}catch(e){return null;}}
  return null;
 }
 const LOCAL_BAK_DAYS=14; // محلياً 14 يوم (السحابة 30)
 function autoBackup(){
- const baks=loadBackups();
+ if(!BAKS_READY||!LAST_Z)return;
  const day=todayISO();
- // ⚡ تخفيف: لا تضغط نسخة جديدة إلا كل 10 دقائق كحد أقصى (الضغط ثقيل مع البيانات الكبيرة)
- const existing=baks[day];
+ // ⚡ نسخة كل 10 دقائق كحد أقصى — وبتستخدم الضغط اللي اتعمل في الحفظ نفسه، مفيش شغل زيادة
+ const existing=BAKS[day];
  if(existing&&existing.ts&&(Date.now()-existing.ts)<10*60*1000)return;
- // خزّن مضغوط
- try{
-  const c=lzwCompress(JSON.stringify(DB));
-  baks[day]={ts:Date.now(),c};
- }catch(e){ baks[day]={ts:Date.now(),data:DB}; }
- const days=Object.keys(baks).filter(k=>!k.startsWith('_')).sort();
- while(days.length>LOCAL_BAK_DAYS){const d=days.shift();delete baks[d];}
- try{localStorage.setItem(BAKKEY,JSON.stringify(baks));}
- catch(e){
-  // امتلأ التخزين — احذف الأقدم تباعاً
-  const dd=Object.keys(baks).filter(k=>!k.startsWith('_')).sort();
-  while(dd.length){delete baks[dd.shift()];try{localStorage.setItem(BAKKEY,JSON.stringify(baks));break;}catch(e2){}}
- }
+ BAKS[day]={ts:Date.now(),z:LAST_Z};
+ idbPut('bak:'+day,BAKS[day]).catch(e=>console.warn('backup',e));
+ const days=Object.keys(BAKS).filter(k=>!k.startsWith('_')).sort();
+ while(days.length>LOCAL_BAK_DAYS){const d=days.shift();delete BAKS[d];idbDrop('bak:'+d).catch(()=>{});}
 }
-function restoreBackup(day){
+async function restoreBackup(day){
  const baks=loadBackups();const bak=baks[day];if(!bak)return;
  const data=backupData(bak);
  if(!data){toast('تعذّر قراءة النسخة',1);return;}
  if(!confirm('استرجاع نسخة يوم '+day+'؟ سيتم استبدال البيانات الحالية.\n(سيتم حفظ نسخة طوارئ قبل الاسترجاع.)'))return;
- const baks2=loadBackups();
- try{baks2['_pre_restore']={ts:Date.now(),c:lzwCompress(JSON.stringify(DB))};}catch(e){baks2['_pre_restore']={ts:Date.now(),data:DB};}
- try{localStorage.setItem(BAKKEY,JSON.stringify(baks2));}catch(e){}
+ const pre={ts:Date.now(),z:zPack(JSON.stringify(DB))};
+ try{await idbPut('bak:_pre_restore',pre);BAKS['_pre_restore']=pre;}
+ catch(e){toast('مقدرتش أحفظ نسخة الطوارئ — الاسترجاع اتلغى والبيانات زي ما هي',1);return;}
  DB=JSON.parse(JSON.stringify(data));resetRowSigs();
- localStorage.setItem(DBKEY,JSON.stringify(DB));
+ dbWrite();
  if(FB_ON)fbPush();
  toast('تم استرجاع نسخة '+day+' ✓');renderApp();
 }
 function deleteBackup(day){
- const baks=loadBackups();delete baks[day];localStorage.setItem(BAKKEY,JSON.stringify(baks));
+ delete BAKS[day];idbDrop('bak:'+day).catch(e=>console.warn('backup',e));
  toast('تم حذف النسخة');renderSettings();
 }
 function cloudBackupKey(){ return todayISO(); }
@@ -1143,7 +1214,7 @@ function restoreCloudBackup(day){
  if(!confirm('استرجاع نسخة سحابية ليوم '+day+'؟ سيتم استبدال البيانات الحالية على كل الأجهزة.'))return;
  FB_DB.ref('backups/'+day).once('value').then(snap=>{
  const b=snap.val();if(!b||!b.data){toast('النسخة غير موجودة',1);return;}
- DB=normalizeDB(b.data);invalidateCache();resetRowSigs();localStorage.setItem(DBKEY,JSON.stringify(DB));
+ DB=normalizeDB(b.data);invalidateCache();resetRowSigs();dbWrite();
  if(FB_ON)fbPush();
  toast('تم استرجاع نسخة '+day+' ✓');renderApp();
  });
@@ -10039,9 +10110,9 @@ function runDeviceDiag(){
  // حجم التخزين المحلي
  let used=0;try{for(const k in localStorage)if(Object.prototype.hasOwnProperty.call(localStorage,k))used+=(localStorage[k]||'').length;}catch(e){}
  rows.push(['التخزين المستخدم',(used/1024/1024).toFixed(2)+' MB (الحد ~5MB)']);
- let dbSize=0;try{dbSize=(localStorage.getItem(DBKEY)||'').length;}catch(e){}
- rows.push(['حجم قاعدة البيانات',(dbSize/1024).toFixed(0)+' KB']);
- let bakSize=0;try{bakSize=(localStorage.getItem(BAKKEY)||'').length;}catch(e){}
+ let dbSize=0;try{dbSize=(localStorage.getItem(DBKEY)||localStorage.getItem(DBKEYZ)||'').length;}catch(e){}
+ rows.push(['حجم قاعدة البيانات',(dbSize/1024).toFixed(0)+' KB'+(localStorage.getItem(DBKEYZ)?' (مضغوطة)':'')]);
+ let bakSize=0;try{bakSize=Object.values(BAKS).reduce((a,b)=>a+((b&&(b.z||b.c))||'').length,0);}catch(e){}
  rows.push(['حجم النسخ الاحتياطية',(bakSize/1024).toFixed(0)+' KB']);
  rows.push(['المزامنة السحابية',FB_ON?'✅ متصلة':'❌ غير متصلة']);
  /* 🩺 v125: حالة الرفع وآخر خطأ — عشان نشخّص من سكرين شوت */
@@ -10058,7 +10129,7 @@ function runDeviceDiag(){
    var _rd=JSON.parse(localStorage.getItem('pms_sync_refdel')||'null');
    if(_rd&&_rd.items&&_rd.items.length)rows.push(['حذف مرفوض من السحابة',_rd.items.length+' صف · '+_rd.items[0].path+' — '+_rd.items[0].reason]);
  }catch(e){}
- rows.push(['حجم الداتابيز',Math.round((localStorage.getItem(DBKEY)||'').length/1024)+' KB · '+(DB.daily||[]).length+' صف يومي']);
+ rows.push(['حجم الداتابيز',Math.round((localStorage.getItem(DBKEY)||localStorage.getItem(DBKEYZ)||'').length/1024)+' KB · '+(DB.daily||[]).length+' صف يومي']);
  }catch(e){}
  rows.push(['نسخة sync2.js',(window.Sync2&&Sync2.BUILD)?(Sync2.BUILD+(String(Sync2.BUILD)===String(APP_VERSION)?' ✅':' ⚠️ مش زي الصفحة ('+APP_VERSION+')')):'— مش محمّلة']);
   rows.push(['دور المزامنة (من التوكن)',_sr?(_sr+(_sf?(' · مزرعة '+_sf):' · بدون مزرعة')):'— مش داخل للسحابة']);
@@ -10584,7 +10655,7 @@ var S2_FLUSH_T=null,S2_RETRY_T=null,S2_PERSIST_T=null;
    كانت بتعمل stringify للداتابيز كلها 22 مرة وتجمّد الشاشة على الموبايل */
 function s2PersistSoon(){
   clearTimeout(S2_PERSIST_T);
-  S2_PERSIST_T=setTimeout(function(){try{localStorage.setItem(DBKEY,JSON.stringify(DB));}catch(e){}},800);
+  S2_PERSIST_T=setTimeout(function(){try{dbWrite();}catch(e){}},800);
 }
 function s2Progress(){
   try{
