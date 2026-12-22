@@ -2078,6 +2078,14 @@ function loadLoginRoster(){
   }).catch(function(e){console.warn('login roster',e);});
  }catch(e){console.warn('login roster',e);}
 }
+/* الدخول الموحّد للمالك: لو كتب إيميله بيدخل على حساب «المدير العام». الإيميل محفوظ كبصمة مش كنص.
+   باقي الحسابات (المهندسين والمزارع) مابتتأثرش: أي اسم تاني بيعدي زي ما هو. */
+const OWNER_LOGIN={h:'d001076573a9fdc137636f2e170a5b0770dc4e794f2d0c18a156b471d156f9c8',u:'admin'};
+function ownerLogin(raw){
+ const t=String(raw||'').trim().toLowerCase();
+ if(t.indexOf('@')<0||!window.Sync2||!Sync2._sha256hex)return raw;
+ try{return Sync2._sha256hex(t)===OWNER_LOGIN.h?OWNER_LOGIN.u:raw;}catch(e){return raw;}
+}
 function onLoginUserChange(){
  var sel=document.getElementById('lgUser'),other=document.getElementById('lgUserOther');
  if(!other)return;
@@ -2091,8 +2099,8 @@ function renderLogin(){
  if(LOGIN_ROSTER&&LOGIN_ROSTER.length){
   const lastUser=(function(){try{return localStorage.getItem('br_mas_last_user')||''}catch(e){return ''}})();
   const opts=`<option value="" disabled${lastUser?'':' selected'}>— اختر المستخدم —</option>`+LOGIN_ROSTER.map(u=>`<option value="${esc(u.username)}"${u.username===lastUser?' selected':''}>${esc(u.name)}</option>`).join('');
-  userField=`<select id="lgUser" onchange="onLoginUserChange()">${opts}<option value="__other__">حساب آخر…</option></select>
-   <input type="text" id="lgUserOther" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" spellcheck="false" style="display:none;margin-top:6px">`;
+  userField=`<select id="lgUser" onchange="onLoginUserChange()">${opts}<option value="__other__">الدخول بالإيميل أو حساب آخر…</option></select>
+   <input type="text" id="lgUserOther" placeholder="الإيميل أو اسم المستخدم" autocomplete="username" autocapitalize="none" spellcheck="false" style="display:none;margin-top:6px">`;
  }else{
   const opts=DB.users.map(u=>`<option value="${u.id}">${esc(u.name)} — ${roleDef(u.role).name}</option>`).join('');
   userField=DB.users.length
@@ -2107,7 +2115,7 @@ function renderLogin(){
  <label>المستخدم</label>
  ${userField}
  <label>كلمة المرور</label>
- <input type="password" id="lgPass" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()">
+ <input type="password" id="lgPass" autocomplete="current-password" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()">
  <button class="btn btn-lg" onclick="doLogin()">دخول</button>
  <div class="login-err" id="lgErr"></div>
  </div>`;
@@ -2176,6 +2184,7 @@ function doLogin(){
  const sel=$('#lgUser');
  let raw=sel?sel.value:'';
  if(raw==='__other__'){const o=$('#lgUserOther');raw=o?o.value:'';}
+ raw=ownerLogin(raw);
  if(!String(raw||'').trim()){$('#lgErr').textContent='اختر المستخدم من القائمة الأول';return;}
  const pass=$('#lgPass').value;
  const rosterOn=!!(LOGIN_ROSTER&&LOGIN_ROSTER.length);
@@ -10254,12 +10263,43 @@ function fixAuditIssue(arr,id){
  toast('تم حذف السجل المتداخل ✓');
  runDataAudit();
 }
+function myPassModal(){
+ openModal('🔑 تغيير باسورد حسابي',`<div class="row-fields">
+ <div class="field"><label>الباسورد الحالي في br-mas</label><input type="password" id="mpOld" autocomplete="off"></div>
+ <div class="field"><label>الباسورد الجديد</label><input type="password" id="mpNew" autocomplete="new-password"></div>
+ <div class="field"><label>الباسورد الجديد تاني</label><input type="password" id="mpNew2" autocomplete="new-password"></div>
+ <div class="hint">عشان يبقى موحّد، اكتب نفس باسورد برامجك التانية. أي جهاز تاني داخل بنفس الحساب هيطلب الدخول من جديد.</div>
+ <div class="login-err" id="mpErr"></div></div>`,
+ `<button class="btn" id="mpGo" onclick="saveMyPass()">حفظ</button><button class="btn-sec" onclick="closeModal()">إلغاء</button>`);
+}
+async function saveMyPass(){
+ const o=$('#mpOld').value,n=$('#mpNew').value,n2=$('#mpNew2').value,err=m=>{$('#mpErr').textContent=m;};
+ if(!o||!n){err('اكتب الباسورد الحالي والجديد');return;}
+ if(n.length<6){err('الباسورد الجديد 6 حروف أو أكتر');return;}
+ if(/\s/.test(n)){err('الباسورد من غير مسافات');return;}
+ if(n!==n2){err('الباسورد الجديد مش متطابق');return;}
+ const cu=window.firebase&&firebase.auth&&firebase.auth().currentUser;
+ if(!cu||!cu.email){err('لازم تكون داخل بحسابك والنت شغال');return;}
+ $('#mpGo').disabled=true;err('بيتأكد…');
+ try{
+  await cu.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cu.email,o));
+  await cu.updatePassword(n);
+  closeModal();toast('✅ الباسورد اتغيّر');
+ }catch(e){
+  const c=String(e&&(e.code||e.message)||e);
+  err(/wrong-password|invalid-credential|INVALID_LOGIN/i.test(c)?'الباسورد الحالي غلط':/network/i.test(c)?'مفيش نت، جرّب تاني':/too-many/i.test(c)?'محاولات كتير، استنى شوية':/weak/i.test(c)?'الباسورد الجديد ضعيف':'ماتغيّرش: '+c);
+  $('#mpGo').disabled=false;
+ }
+}
 function renderSettings(){
  const isSuper=ME.role==='super';
  let html=pageHead('⚙️','الإعدادات والمسميات','تعديل بيانات الشركة والمسميات والنسخ الاحتياطي');
  if(!isSuper){
  html+=`<div class="card"><div class="hint" style="color:var(--amber)">⚠️ تعديل المسميات والبيانات الأساسية متاح لـ Super Admin فقط.</div></div>`;
  }
+ if(['super','admin'].includes(ME.role))html+=`<div class="card"><div class="card-title">🔑 باسورد حسابي</div>
+ <div class="hint">بيغيّر باسورد حسابك إنت بس. حسابات المهندسين والمزارع مابتتغيرش.</div>
+ <button class="btn btn-sm" onclick="myPassModal()">تغيير الباسورد</button></div>`;
  html+=`<div class="card"><div class="card-title">🏢 بيانات الشركة</div>
  <div class="field"><label>اسم الشركة</label><input id="stCompany" value="${esc(L('company'))}" ${isSuper?'':'disabled'}></div>
  <div class="row-fields g2">

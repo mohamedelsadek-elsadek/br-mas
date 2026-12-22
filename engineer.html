@@ -150,18 +150,28 @@ function boot(){
      });
    });
 }
+/* الدخول الموحّد للمالك بإيميله (بصمة مش نص). حسابات المهندسين زي ما هي بالظبط */
+var OWNER_LOGIN={h:'d001076573a9fdc137636f2e170a5b0770dc4e794f2d0c18a156b471d156f9c8',u:'admin'};
+function ownerLogin(raw){
+  var t=String(raw||'').trim().toLowerCase();
+  if(t.indexOf('@')<0||!window.Sync2||!Sync2._sha256hex)return raw;
+  try{return Sync2._sha256hex(t)===OWNER_LOGIN.h?OWNER_LOGIN.u:raw;}catch(e){return raw;}
+}
 function showLogin(msg){
   $('title').textContent='يومية المزرعة';
   $('hdr').innerHTML='<span>ادخل بحساب br-mas بتاعك</span>';
   var opts=S.roster.map(function(u){return '<option value="'+esc(u.username)+'">'+esc(u.name)+'</option>';}).join('');
   var last='';try{last=localStorage.getItem('eng_last_user')||'';}catch(e){}
   $('app').innerHTML='<section class="c"><h2>الدخول</h2><div class="g" style="grid-template-columns:1fr">'+
-   '<div><label for="lu">الحساب</label>'+(opts?'<select id="lu">'+opts+'</select>':'<input id="lu" inputmode="text" autocomplete="username">')+'</div>'+
+   '<div><label for="lu">الحساب</label>'+(opts?'<select id="lu">'+opts+'<option value="__email__">المدير — بالإيميل…</option></select><input id="le" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="الإيميل" aria-label="الإيميل" style="display:none;margin-top:8px;direction:ltr">':'<input id="lu" inputmode="text" autocomplete="username">')+'</div>'+
    '<div><label for="lp">كلمة السر</label><input id="lp" type="password" autocomplete="current-password"></div>'+
    '<button class="btn" id="lgo" type="button">دخول</button><p class="err" id="lerr">'+esc(msg||'')+'</p></div></section>';
   if(last&&$('lu'))$('lu').value=last;
+  if($('le'))$('lu').onchange=function(){$('le').style.display=$('lu').value==='__email__'?'block':'none';};
   $('lgo').onclick=function(){
     var u=$('lu').value.trim(),p=$('lp').value;
+    if(u==='__email__')u=$('le').value.trim();
+    u=ownerLogin(u);
     if(!u||!p){$('lerr').textContent='اختار الحساب واكتب كلمة السر';return;}
     $('lerr').textContent='بيتأكد…';
     S2.signIn({username:u},p).then(function(r){
