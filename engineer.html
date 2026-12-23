@@ -45,6 +45,8 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid v
 input.bad{border-color:var(--red)}
 .step{display:grid;grid-template-columns:54px minmax(0,1fr) 54px;gap:6px}
 .step button{min-height:54px;border-radius:12px;border:0;background:var(--navy);color:#fff;font:800 28px Cairo,sans-serif;cursor:pointer}
+/* الموبايل: الرقم في سطر لوحده بعرض الخانة علشان الضغطة تيجي عليه وتفتح لوحة الأرقام، و+ و− تحته */
+@media(max-width:480px){.step{grid-template-columns:repeat(2,minmax(0,1fr))}.step input{grid-column:1/-1;grid-row:1}.step button{grid-row:2;min-height:46px}}
 .seg{display:flex;gap:6px;margin:0 0 10px}
 .seg button{flex:1;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--in);color:var(--ink);font:700 16px Cairo,sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -661,7 +663,13 @@ document.addEventListener('change',function(e){
   if(e.target.tagName==='SELECT'&&e.target.dataset.m&&D)medInput(e.target);
 });
 function confirmSwitch(){return true;} /* المسودة بتتحفظ على الموبايل، فالتنقل آمن */
+/* الضغط على رقم النافق/الإعدام/العمال بيعلّم عليه، فاللي يتكتب ييجي مكان القديم */
+document.addEventListener('focusin',function(e){
+  var t=e.target;if(t.tagName!=='INPUT'||!t.closest('.step'))return;
+  setTimeout(function(){if(document.activeElement===t)try{t.select();}catch(x){}},0);
+});
 document.addEventListener('click',function(e){
+  if(e.target.classList.contains('tot')){var dd=$(e.target.id.replace(/_tot$/,'_dead'));if(dd)dd.focus();return;} /* الإجمالي بيتحسب لوحده: الضغط عليه يودّي لخانة النافق */
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.cyc){S.cycleId=b.dataset.cyc;loadCycle();return;}
   if(b.dataset.clean){loadClean(b.dataset.clean);return;}
