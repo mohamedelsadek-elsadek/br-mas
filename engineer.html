@@ -82,6 +82,17 @@ td.chg{background:#d9f2e6;color:#0b5c40;font-weight:800;box-shadow:inset 0 0 0 2
 .err{color:var(--red);font-weight:700;min-height:1.5em}
 .mrow{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 10px;background:light-dark(#fffaf0,#14233a)}
 .mrow .g{gap:8px}
+/* الأدوية: 3 خانات جنب بعض (الاسم | الجرعة للخزان | السقوات) وتحت بعض */
+.dl{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.45fr) minmax(0,.75fr);gap:6px;align-items:center}
+.dl+.dl{margin-top:6px}
+.dl.hd{font-size:14px;font-weight:700;line-height:1.3;align-items:end;margin:0 0 6px;text-align:center}
+.dl .du{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4px}
+.dl input,.dl select{width:100%;padding-inline:6px;font-size:17px}
+.dl select{padding-inline:2px;font-size:15px}
+.dl .rn{font-size:14px;color:inherit;opacity:.75;text-align:center}
+.drow{border-bottom:1px solid var(--line);padding:0 0 8px;margin:0 0 8px}
+.dft{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;min-height:0;margin-top:4px}
+.dft button{border:0;background:transparent;color:var(--red);font:700 15px Cairo,sans-serif;cursor:pointer;min-height:40px;padding:0 6px;white-space:nowrap}
 .mrow h3{margin:0 0 6px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
 .mrow h3 button{border:0;background:transparent;color:var(--red);font:700 15px Cairo,sans-serif;cursor:pointer}
 .addb{min-height:46px;border-radius:12px;border:2px dashed var(--navy);background:transparent;color:var(--ink);font:700 16px Cairo,sans-serif;cursor:pointer;width:100%;margin:0 0 8px}
@@ -104,7 +115,7 @@ details.c summary{cursor:pointer;font-weight:800;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
 <script src="sync2.js"></script>
-<script src="engineer-core.js?v=20261221f"></script>
+<script src="engineer-core.js?v=20261224a"></script>
 <script>
 /* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
    لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
@@ -406,7 +417,7 @@ function render(){
     (bags?inp('bagKg','وزن الشكارة',{hint:'كجم'}):inp('frem','العلف المتبقي في المزرعة',{hint:'كجم'}))+
     inp('flate','وارد بعد تقفيل البيان',{hint:'كجم، بيدخل على المتبقي ومش في استهلاك النهارده'})+'</div>'+
     '<div class="calc" id="fcalc"></div>'+
-    '<p class="sub" style="margin-top:12px">الجاز</p><div class="g">'+inp('gin','وارد جاز النهارده',{hint:'لتر، صفر لو مفيش'})+inp('grem','المتبقي في التانك (لازم)',{hint:'لتر، اقرا التانك كل يوم'})+'</div>'+
+    '<p class="sub" style="margin-top:12px">الجاز</p><div class="g">'+inp('gin','وارد جاز النهارده',{hint:'لتر، صفر لو مفيش'})+inp('grem','المتبقي في التانك (لازم)',{hint:'لتر، اقرا التانك كل يوم'})+(C.fuelTank(D.farm)?inp('gcm','الجاز بالسنتي (اختياري)',{hint:'قياس العصاية، وبيحسب اللترات لوحده'}):'')+'</div>'+
     '<div class="calc" id="gcalc"></div>'+
     '<p class="sub" style="margin-top:12px">الجو</p><div class="g g3">'+inp('temp','حرارة العنبر دلوقتي')+inp('thi','أعلى حرارة')+inp('tlo','أقل حرارة')+
      inp('hum','الرطوبة %')+inp('tout','الحرارة برّه',{hint:'لو متاحة'})+'</div>'+
@@ -431,7 +442,11 @@ function newDrug(){return {item:'',unit:'لتر',d1:'',s1:'',d2:'',s2:'',d3:'',s
 function medList(){return S.medAll||S.data.medMoves||[];}
 function mi(id,label,v,opt){opt=opt||{};
   return '<div'+(opt.full?' style="grid-column:1/-1"':'')+'><label for="'+id+'">'+label+(opt.hint?' <small>'+opt.hint+'</small>':'')+'</label><input id="'+id+'" data-m="1"'+(opt.list?' list="'+opt.list+'" inputmode="text" autocomplete="off" style="text-align:start"':' inputmode="decimal"')+' value="'+esc(v)+'"></div>';}
+/* 3 خانات دوا على الأقل جاهزين */
+function padDrugs(){var L=S.v.M.drug;while(L.length<3)L.push(newDrug());}
+function drugSum(x){var c=C.drugCalc(x);return c.waterings&&c.qty?'إجمالي النهارده <b>'+c.qty+' '+esc(x.unit||'')+'</b> في '+c.waterings+' سقوة':'';}
 function medsHtml(){
+  padDrugs();
   var M=S.v.M,all=medList();
   var dl=function(id,kind){return '<datalist id="'+id+'">'+C.medNames(all,kind).map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist>';};
   var h='<h2>التحصينات والأدوية</h2><p class="sub">أي اسم بتكتبه مرة بيطلعلك في القايمة بعد كده.</p>'+dl('vacNames','vaccine')+dl('drugNames','drug');
@@ -439,17 +454,19 @@ function medsHtml(){
   h+=M.vac.map(function(x,i){return '<div class="mrow"><h3>تحصين '+(i+1)+(M.vac.length>1||x.item?'<button type="button" data-rm="vac" data-i="'+i+'">شيل</button>':'')+'</h3><div class="g">'+
     mi('vac'+i+'_item','اسم التحصين',x.item,{list:'vacNames'})+mi('vac'+i+'_qty','عدد الأمبولات',x.qty)+'</div></div>';}).join('');
   h+='<button type="button" class="addb" data-add="vac">+ تحصين تاني</button>';
-  h+='<p class="sub" style="margin-top:10px"><b>الأدوية</b> <small>الجرعة = الكمية في السقوة</small></p>';
+  h+='<p class="sub" style="margin-top:10px"><b>الأدوية</b> <small>كل دوا في سطر. الجرعة = الكمية للخزان (السقوة) الواحد</small></p>';
+  h+='<div class="dl hd" aria-hidden="true"><span>اسم الدوا</span><span>الجرعة للخزان</span><span>عدد السقوات</span></div>';
   h+=M.drug.map(function(x,i){
-    var c=C.drugCalc(x),u=x.unit||'';
-    var tag=x.carry?'<p class="sub" style="margin:0 0 6px">مكمّل من يوم '+esc(C.dmy(x.carry))+(x.day>1?' · النهارده اليوم '+x.day+' في الكورس':'')+'. لو الدوا خلص دوس «الدوا خلص».</p>':'';
-    return '<div class="mrow"><h3>دوا '+(i+1)+(M.drug.length>1||x.item?'<button type="button" data-rm="drug" data-i="'+i+'">'+(x.carry?'الدوا خلص':'شيل')+'</button>':'')+'</h3>'+tag+'<div class="g">'+
-     mi('drug'+i+'_item','اسم الدوا',x.item,{list:'drugNames'})+
-     '<div><label for="drug'+i+'_unit">الوحدة</label><select id="drug'+i+'_unit" data-m="1">'+C.UNITS.concat(C.UNITS.indexOf(u)<0&&u?[u]:[]).map(function(t){return '<option'+(t===u?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select></div>'+
-     mi('drug'+i+'_d1','جرعة أولى',x.d1,{hint:u})+mi('drug'+i+'_s1','عدد السقوات',x.s1)+
-     mi('drug'+i+'_d2','جرعة تانية',x.d2,{hint:u})+mi('drug'+i+'_s2','عدد السقوات',x.s2)+
-     mi('drug'+i+'_d3','جرعة تالتة',x.d3,{hint:u})+mi('drug'+i+'_s3','عدد السقوات',x.s3)+
-     '</div><div class="calc" id="drug'+i+'_calc">'+(c.rounds.length?'إجمالي النهارده <b>'+c.qty+' '+esc(u)+'</b> في '+c.waterings+' سقوة':'اكتب الجرعة وعدد السقوات')+'</div></div>';}).join('');
+    var u=x.unit||'',nm=['','الأولى','التانية','التالتة'];
+    var fld=function(k,v,lab,list){return '<input id="drug'+i+'_'+k+'" data-m="1" aria-label="'+lab+' — دوا '+(i+1)+'"'+(list?' list="'+list+'" inputmode="text" autocomplete="off" style="text-align:start"':' inputmode="decimal"')+' value="'+esc(v)+'">';};
+    var sel='<select id="drug'+i+'_unit" data-m="1" aria-label="الوحدة — دوا '+(i+1)+'">'+C.UNITS.concat(C.UNITS.indexOf(u)<0&&u?[u]:[]).map(function(t){return '<option'+(t===u?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>';
+    var rows='<div class="dl">'+fld('item',x.item,'اسم الدوا','drugNames')+'<div class="du">'+fld('d1',x.d1,'الجرعة للخزان')+sel+'</div>'+fld('s1',x.s1,'عدد السقوات')+'</div>';
+    /* يوم قديم متسجل فيه جرعة تانية أو تالتة لنفس الدوا: تفضل ظاهرة وقابلة للتعديل */
+    [2,3].forEach(function(k){if(String(x['d'+k]||'').trim()||String(x['s'+k]||'').trim())x['r'+k]=1;
+      if(x['r'+k])rows+='<div class="dl"><span class="rn">الجرعة '+nm[k]+'</span>'+fld('d'+k,x['d'+k],'الجرعة '+nm[k])+fld('s'+k,x['s'+k],'سقوات الجرعة '+nm[k])+'</div>';});
+    var tag=x.carry?'<small>مكمّل من يوم '+esc(C.dmy(x.carry))+(x.day>1?' · النهارده اليوم '+x.day+' في الكورس':'')+'</small><br>':'';
+    var btn=x.item||M.drug.length>3?'<button type="button" data-rm="drug" data-i="'+i+'">'+(x.carry?'الدوا خلص':'شيل')+'</button>':'';
+    return '<div class="drow">'+rows+'<div class="dft"><span>'+tag+'<span id="drug'+i+'_calc">'+drugSum(x)+'</span></span>'+btn+'</div></div>';}).join('');
   h+='<button type="button" class="addb" data-add="drug">+ دوا تاني</button>';
   var oth=C.medToday(S.data,D.cyc,S.date).others;
   if(oth.length)h+='<p class="sub">متسجل لليوم ده من البرنامج الكبير: '+oth.map(function(m){return esc(m.item)+' '+C.fmt(m.qty);}).join('، ')+'</p>';
@@ -460,7 +477,7 @@ function medInput(t){
   var row=S.v.M[m[1]][+m[2]];if(!row)return true;
   row[m[3]]=t.value;t.classList.remove('bad');
   if(m[1]==='drug'&&m[3]==='item'){var u=C.lastUnit(medList(),t.value.trim());if(u&&u!==row.unit){row.unit=u;var sel=$('drug'+m[2]+'_unit');if(sel){if(![].some.call(sel.options,function(o){return o.value===u;}))sel.insertAdjacentHTML('beforeend','<option>'+esc(u)+'</option>');sel.value=u;}}}
-  if(m[1]==='drug'){var c=C.drugCalc(row),el=$('drug'+m[2]+'_calc');if(el)el.innerHTML=c.rounds.length?'إجمالي النهارده <b>'+c.qty+' '+esc(row.unit||'')+'</b> في '+c.waterings+' سقوة':'اكتب الجرعة وعدد السقوات';}
+  if(m[1]==='drug'){var el=$('drug'+m[2]+'_calc');if(el)el.innerHTML=drugSum(row);}
   mark();if(S.saved)sheet();return true;
 }
 function redrawMeds(){var el=$('meds');if(el)el.innerHTML=medsHtml();mark();if(S.saved)sheet();}
@@ -473,7 +490,9 @@ function calc(){
    ?'المتبقي امبارح '+C.fmt(r.prevRem)+(r.prevRemSrc==='count'?'':' <small>(من الحسابات)</small>')+' + الوارد '+C.fmt(r.feedInToday)+' − المتبقي النهارده '+C.fmt(r.remCount!=null?r.remCount:r.rem-r.late)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b>'+(r.used>0?' · '+C.fmt(r.gpbAll)+' جم/طائر':'')+(r.late?'<br>وارد بعد التقفيل '+C.fmt(r.late)+' ← المتبقي يبقى <b>'+C.fmt(r.rem)+' كجم</b>، والوارد ده بيدخل في استهلاك بكرة':'')
    :'الشكاير × '+C.fmt(r.bagKg)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b> · المتبقي في المزرعة <b>'+C.fmt(r.rem)+' كجم</b>';
   if(gc)gc.innerHTML=(r.grem==null?'اكتب المتبقي في التانك':(r.gasDays>1?'آخر قراية ('+C.dmy(D.prevGasDate)+') ':'المتبقي امبارح ')+C.fmt(r.prevGasRem)+' + الوارد '+C.fmt(r.gin)+' − المتبقي '+C.fmt(r.grem)+' = <b>'+C.fmt(r.gasUsed)+' لتر</b>')+
-   (r.gasHouses>0&&r.grem!=null?(Math.abs(r.gasUsed-r.gasHouses)>50?' <span class="pill pa">مجموع العنابر '+C.fmt(r.gasHouses)+' لتر، مش مطابق</span>':' <span class="pill pg">مطابق لمجموع العنابر</span>'):'');
+   (r.gasHouses>0&&r.grem!=null?(Math.abs(r.gasUsed-r.gasHouses)>50?' <span class="pill pa">مجموع العنابر '+C.fmt(r.gasHouses)+' لتر، مش مطابق</span>':' <span class="pill pg">مطابق لمجموع العنابر</span>'):'')+
+   (r.tank&&r.gcm!=null?(r.gcm>r.tank.cm?'<br><span class="pill pr">ارتفاع التانك '+C.fmt(r.tank.cm)+' سم بس</span>':'<br>'+esc(r.gcm)+' سم × '+(Math.round(r.tank.perCm*10)/10)+' = <b>'+C.fmt(C.gasFromCm(D,r.gcm))+' لتر</b>'+(r.grem!=null&&!C.cmOk(D,r)?' <span class="pill pa">مش مطابق للمكتوب</span>':'')):'')+
+   (r.tank&&r.grem!=null?'<br>'+(r.gasLeft!=null?'يكفي <b>'+r.gasLeft.toFixed(1)+' يوم</b> · ':'')+'التانك ياخد لحد <b>'+C.fmt(r.gasRoom)+' لتر</b>':'');
 }
 function okbox(){
   var o=$('ok'),b=$('go');if(!o)return;
@@ -519,7 +538,8 @@ function sheet(){
    '<div><span>يكفي تقريبا</span><b>'+(r.days?r.days.toFixed(1):'-')+'</b> يوم</div>'+
    '<div><span>الجاز النهارده</span><b>'+(r.grem==null?'-':C.fmt(r.gasUsed))+'</b> لتر'+(r.gasDays>1?' <small>(عن '+r.gasDays+' أيام)</small>':'')+'</div>'+
        (r.gasWeek?'<div><span>جاز آخر 7 أيام</span><b>'+C.fmt(r.gasWeek.used)+'</b> لتر <small>('+C.fmt(r.gasWeek.perDay)+' في اليوم)</small></div>':'')+
-   '<div><span>الجاز المتبقي</span><b>'+(r.grem==null?'-':C.fmt(r.grem))+'</b> لتر</div>'+
+   '<div><span>الجاز المتبقي</span><b>'+(r.grem==null?'-':C.fmt(r.grem))+'</b> لتر'+(C.cmOk(D,r)?' <small>('+esc(r.gcm)+' سم)</small>':'')+'</div>'+
+   (r.gasLeft!=null?'<div><span>الجاز يكفي</span><b>'+r.gasLeft.toFixed(1)+'</b> يوم</div>':'')+
    '<div><span>حرارة العنبر'+(String(g('tout')).trim()?' / برّه':'')+'</span><b>'+esc(g('tlo'))+'–'+esc(g('thi'))+(String(g('tout')).trim()?' / '+esc(g('tout')):'')+'</b></div>'+
    '<div><span>الرطوبة · المية</span><b>'+esc(g('hum'))+'% · '+C.fmt(C.n(g('wat')))+'</b></div></div>'+
    (C.medText(S.v.M).length?'<p style="margin:6px 0">'+C.medText(S.v.M).map(esc).join('<br>')+'</p>':'')+
@@ -654,7 +674,10 @@ document.addEventListener('input',function(e){
   if(!D)return;
   if(t.dataset.m&&medInput(t))return;
   if(t.classList.contains('tot'))return;
-  S.v[t.id]=t.value;t.classList.remove('bad');calc();mark();if(S.saved)sheet();
+  S.v[t.id]=t.value;t.classList.remove('bad');
+  /* السنتي بيملا خانة اللترات، واللترات تفضل قابلة للتعديل باليد */
+  if(t.id==='gcm'){var gl=C.gasFromCm(D,t.value);if(gl!=null){S.v.grem=String(gl);var ge=$('grem');if(ge){ge.value=gl;ge.classList.remove('bad');}}}
+  calc();mark();if(S.saved)sheet();
 });
 document.addEventListener('keydown',function(e){if(e.target.id==='cnew'&&e.key==='Enter'){e.preventDefault();var b=$('cadd');if(b)b.click();}});
 document.addEventListener('change',function(e){
