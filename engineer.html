@@ -115,7 +115,7 @@ details.c summary{cursor:pointer;font-weight:800;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
 <script src="sync2.js"></script>
-<script src="engineer-core.js?v=20261224a"></script>
+<script src="engineer-core.js?v=20261224b"></script>
 <script>
 /* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
    لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
@@ -491,7 +491,7 @@ function calc(){
    :'الشكاير × '+C.fmt(r.bagKg)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b> · المتبقي في المزرعة <b>'+C.fmt(r.rem)+' كجم</b>';
   if(gc)gc.innerHTML=(r.grem==null?'اكتب المتبقي في التانك':(r.gasDays>1?'آخر قراية ('+C.dmy(D.prevGasDate)+') ':'المتبقي امبارح ')+C.fmt(r.prevGasRem)+' + الوارد '+C.fmt(r.gin)+' − المتبقي '+C.fmt(r.grem)+' = <b>'+C.fmt(r.gasUsed)+' لتر</b>')+
    (r.gasHouses>0&&r.grem!=null?(Math.abs(r.gasUsed-r.gasHouses)>50?' <span class="pill pa">مجموع العنابر '+C.fmt(r.gasHouses)+' لتر، مش مطابق</span>':' <span class="pill pg">مطابق لمجموع العنابر</span>'):'')+
-   (r.tank&&r.gcm!=null?(r.gcm>r.tank.cm?'<br><span class="pill pr">ارتفاع التانك '+C.fmt(r.tank.cm)+' سم بس</span>':'<br>'+esc(r.gcm)+' سم × '+(Math.round(r.tank.perCm*10)/10)+' = <b>'+C.fmt(C.gasFromCm(D,r.gcm))+' لتر</b>'+(r.grem!=null&&!C.cmOk(D,r)?' <span class="pill pa">مش مطابق للمكتوب</span>':'')):'')+
+   (r.tank&&r.gcm!=null?(r.gcm>r.tank.cm?'<br><span class="pill pr">ارتفاع التانك '+C.fmt(r.tank.cm)+' سم بس</span>':'<br>'+esc(r.gcm)+' سم'+(r.tank.cyl?'':' × '+(Math.round(r.tank.perCm*10)/10))+' = <b>'+C.fmt(C.gasFromCm(D,r.gcm))+' لتر</b>'+(r.grem!=null&&!C.cmOk(D,r)?' <span class="pill pa">مش مطابق للمكتوب</span>':'')):'')+
    (r.tank&&r.grem!=null?'<br>'+(r.gasLeft!=null?'يكفي <b>'+r.gasLeft.toFixed(1)+' يوم</b> · ':'')+'التانك ياخد لحد <b>'+C.fmt(r.gasRoom)+' لتر</b>':'');
 }
 function okbox(){

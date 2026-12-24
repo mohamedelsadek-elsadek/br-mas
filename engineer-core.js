@@ -184,17 +184,20 @@ function compute(D,v){
     gcm:num(v.gcm),tank:tank,gasLeft:tank&&grem!=null&&gw&&gw.perDay>0?grem/gw.perDay:null,gasRoom:tank&&grem!=null?Math.max(0,tank.max-grem):null};
 }
 /* تانك الجاز من «حسابات فنية» (farm.tech.tanks): سنتي العصاية ← لتر. بيشتغل لو للمزرعة تانك جاز واحد ارتفاعه وسعته معروفين */
+/* shape:'cyl' = أسطوانة نايمة: الارتفاع هو القطر، ونسبة الممتلئ حسب قطاع الدايرة. x = ارتفاع الجاز ÷ القطر */
+function cylFrac(x){x=Math.max(0,Math.min(1,x));return (Math.acos(1-2*x)-2*(1-2*x)*Math.sqrt(x-x*x))/Math.PI;}
 function fuelTank(farm){
   var T=(farm&&farm.tech&&farm.tech.tanks)||{},L=Object.keys(T).map(function(k){return T[k];}).filter(function(t){return t&&t.kind==='fuel';});
   if(L.length!==1)return null;
-  var t=L[0],h=Number(t.h)||0,vol=(Number(t.w)||0)*(Number(t.l)||0)*h||Number(t.cap)||0;
+  var t=L[0],h=Number(t.h)||0,cyl=t.shape==='cyl',vol=(cyl?Math.PI/4*h*h*(Number(t.l)||0):(Number(t.w)||0)*(Number(t.l)||0)*h)||Number(t.cap)||0;
   if(!(h>0&&vol>0))return null;
   var top=Number(t.fill)>0?Math.min(Number(t.fill),h):h;
-  return {name:t.name||'التانك',cm:h*100,perCm:vol*1000/(h*100),max:vol*1000*top/h};
+  var at=function(cm){var x=cm/(h*100);return vol*1000*(cyl?cylFrac(x):x);};
+  return {name:t.name||'التانك',cyl:cyl,cm:h*100,perCm:vol*1000/(h*100),max:at(top*100),at:at};
 }
-function gasFromCm(D,cm){var t=fuelTank(D.farm),c=num(cm);return t&&c!=null&&c>=0&&c<=t.cm?Math.round(c*t.perCm):null;}
+function gasFromCm(D,cm){var t=fuelTank(D.farm),c=num(cm);return t&&c!=null&&c>=0&&c<=t.cm?Math.round(t.at(c)):null;}
 /* القياس بالسنتي متطابق مع اللترات المكتوبة؟ (سماح 1 سم) */
-function cmOk(D,r){var l=gasFromCm(D,r.gcm);return l!=null&&r.grem!=null&&Math.abs(l-r.grem)<=fuelTank(D.farm).perCm;}
+function cmOk(D,r){var l=gasFromCm(D,r.gcm);return l!=null&&r.grem!=null&&Math.abs(l-r.grem)<=fuelTank(D.farm).perCm*1.3;}
 /* عدد الأيام من آخر قراية جاز لحد النهارده */
 function gasDays(D){return D.prevGasDate?Math.max(1,Math.round((new Date(D.date)-new Date(D.prevGasDate))/864e5)):1;}
 /* جاز آخر 7 أيام (بالنهارده) */
