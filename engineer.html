@@ -115,7 +115,7 @@ details.c summary{cursor:pointer;font-weight:800;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
 <script src="sync2.js"></script>
-<script src="engineer-core.js?v=20261224b"></script>
+<script src="engineer-core.js?v=20261227w"></script>
 <script>
 /* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
    لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
@@ -300,7 +300,7 @@ function loadClean(fid){
 }
 function readyClean(){
   var f=Object.assign({id:S.cleanFarm},S.farms[S.cleanFarm]);
-  S.P=C.cleanPrep(f,S.cjAll,S.date);S.acts=C.cleanActs(S.cjAll);
+  S.P=C.cleanPrep(f,S.cjAll,S.date,lastEnd(f.id));S.acts=C.cleanActs(S.cjAll);
   var dr=null;try{dr=JSON.parse(localStorage.getItem(draftKey())||'null');}catch(e){}
   S.restored=!!(dr&&typeof dr==='object');
   S.cv=S.restored?Object.assign({fw:'',ew:'',acts:[],note:''},dr):JSON.parse(JSON.stringify(S.P.v));
@@ -326,6 +326,8 @@ function renderClean(){
      (S.restored?'<p class="sub">رجّعتلك آخر حاجة كتبتها ومااتحفظتش.</p>':'')+
      (P.others.length?'<p class="sub">متسجل لليوم ده من البرنامج الكبير: '+P.others.map(function(j){return esc(j.task||'')+' ('+C.fmt(j.totalWorkers)+' عامل)';}).join('، ')+'</p>':'')+'</section>';
   h+='<section class="c"><h2>العمال</h2><div class="g">'+stepIn('cfw','عمال المزرعة',cv.fw)+stepIn('cew','عمال خارجية',cv.ew)+'</div></section>';
+  h+='<section class="c"><h2>غسيل البلاستيك</h2><div class="g"><div><label for="cwash">غسيل بلاستيك النهارده <small>رصة، الرصة 20 قطعة = 5 م²</small></label><input id="cwash" inputmode="decimal" value="'+esc(cv.wash||'')+'"></div></div>'+
+     '<div class="calc" id="cwcalc">'+cwashLine()+'</div></section>';
   h+='<section class="c"><h2>اللي اتعمل</h2><p class="sub">دوس على كل حاجة اتعملت. لو مش موجودة اكتبها وهتفضل في القايمة.</p>'+
      '<div class="chips" id="chips">'+chipsHtml()+'</div>'+
      '<div class="g" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><div><label for="cnew">شغلانة جديدة</label><input id="cnew" inputmode="text" style="text-align:start"></div><button type="button" class="btn" id="cadd" style="width:auto">+ ضيف</button></div>'+
@@ -335,6 +337,8 @@ function renderClean(){
   h+='<p class="foot">بيتسجل في br-mas في مهام النظافة بتاعة المزرعة.</p>';
   $('app').innerHTML=h;okbox();if(S.saved)cleanSheet();
 }
+function cleanWashCum(){return (S.P.washBefore||0)+C.n(S.cv&&S.cv.wash);}
+function cwashLine(){var c=cleanWashCum();return c>0?'الإجمالي من بعد آخر دورة <b>'+esc(C.washTxt(c))+'</b>':'سيبها فاضية لو مفيش غسيل النهارده';}
 function cleanSheet(){
   var box=$('sheetBox');if(!box)return;
   box.innerHTML='<div class="sheet"><h2>نظافة '+esc(S.P.farm.name)+'</h2><p style="white-space:pre-line;margin:6px 0">'+esc(C.cleanText(S.P,S.cv))+'</p>'+
@@ -353,7 +357,7 @@ function saveClean(){
     S.at=new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
     dropDraft();
     var i=S.cjAll.findIndex(function(j){return j.id===w.row.id;});if(i>=0)S.cjAll[i]=w.row;else S.cjAll.push(w.row);
-    var keep=S.cv;S.P=C.cleanPrep(S.P.farm,S.cjAll,S.date);S.cv=keep;
+    var keep=S.cv;S.P=C.cleanPrep(S.P.farm,S.cjAll,S.date,lastEnd(S.P.farm.id));S.cv=keep;
     S.tgNote='';okbox();cleanSheet();
     $('ok').scrollIntoView({block:'start'});
     if(S.tg&&!DEMO)tgSend(S.tg.token,S.tg.chatId,C.cleanText(S.P,S.cv)+(wasEdit?'\n(تعديل)':'')+'\n— '+(S.name||''))
@@ -422,7 +426,9 @@ function render(){
     '<p class="sub" style="margin-top:12px">الجو</p><div class="g g3">'+inp('temp','حرارة العنبر دلوقتي')+inp('thi','أعلى حرارة')+inp('tlo','أقل حرارة')+
      inp('hum','الرطوبة %')+inp('tout','الحرارة برّه',{hint:'لو متاحة'})+'</div>'+
     '<p class="sub" style="margin-top:12px">المية والعمال</p><div class="g g3">'+inp('w1','خزان 1',{text:1})+inp('w2','خزان 2',{text:1})+inp('wat','المية',{hint:'لتر'})+
-     inp('workers','العمال')+inp('vac','أجازات')+inp('drink','السقوات',{hint:'السقوة 1000 لتر'})+inp('note','ملاحظات',{area:1})+'</div></section>';
+     inp('workers','العمال')+inp('vac','أجازات')+inp('drink','السقوات',{hint:'السقوة 1000 لتر'})+inp('note','ملاحظات',{area:1})+'</div>'+
+    '<p class="sub" style="margin-top:12px">غسيل البلاستيك</p><div class="g">'+inp('wash','غسيل بلاستيك النهارده',{hint:'رصة، الرصة 20 قطعة = 5 م²'})+'</div>'+
+    '<div class="calc" id="wcalc"></div></section>';
   h+='<section class="c" id="meds">'+medsHtml()+'</section>';
   h+='<div id="ok" aria-live="polite"></div><button class="go" id="go" type="button">حفظ</button><div id="sheetBox"></div>';
   if(S.role==='super'||S.role==='admin')h+=ownerBox();
@@ -489,6 +495,7 @@ function calc(){
   if(fc)fc.innerHTML=r.mode==='stock'
    ?'المتبقي امبارح '+C.fmt(r.prevRem)+(r.prevRemSrc==='count'?'':' <small>(من الحسابات)</small>')+' + الوارد '+C.fmt(r.feedInToday)+' − المتبقي النهارده '+C.fmt(r.remCount!=null?r.remCount:r.rem-r.late)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b>'+(r.used>0?' · '+C.fmt(r.gpbAll)+' جم/طائر':'')+(r.late?'<br>وارد بعد التقفيل '+C.fmt(r.late)+' ← المتبقي يبقى <b>'+C.fmt(r.rem)+' كجم</b>، والوارد ده بيدخل في استهلاك بكرة':'')
    :'الشكاير × '+C.fmt(r.bagKg)+' = استهلاك النهارده <b>'+C.fmt(r.used)+' كجم</b> · المتبقي في المزرعة <b>'+C.fmt(r.rem)+' كجم</b>';
+  var wc=$('wcalc');if(wc)wc.innerHTML=r.washCum>0?'النهارده '+esc(C.washTxt(r.wash))+'<br>الإجمالي في الدورة <b>'+esc(C.washTxt(r.washCum))+'</b>':'اكتب عدد الرصات اللي اتغسلت النهارده (سيبها فاضية لو مفيش)';
   if(gc)gc.innerHTML=(r.grem==null?'اكتب المتبقي في التانك':(r.gasDays>1?'آخر قراية ('+C.dmy(D.prevGasDate)+') ':'المتبقي امبارح ')+C.fmt(r.prevGasRem)+' + الوارد '+C.fmt(r.gin)+' − المتبقي '+C.fmt(r.grem)+' = <b>'+C.fmt(r.gasUsed)+' لتر</b>')+
    (r.gasHouses>0&&r.grem!=null?(Math.abs(r.gasUsed-r.gasHouses)>50?' <span class="pill pa">مجموع العنابر '+C.fmt(r.gasHouses)+' لتر، مش مطابق</span>':' <span class="pill pg">مطابق لمجموع العنابر</span>'):'')+
    (r.tank&&r.gcm!=null?(r.gcm>r.tank.cm?'<br><span class="pill pr">ارتفاع التانك '+C.fmt(r.tank.cm)+' سم بس</span>':'<br>'+esc(r.gcm)+' سم'+(r.tank.cyl?'':' × '+(Math.round(r.tank.perCm*10)/10))+' = <b>'+C.fmt(C.gasFromCm(D,r.gcm))+' لتر</b>'+(r.grem!=null&&!C.cmOk(D,r)?' <span class="pill pa">مش مطابق للمكتوب</span>':'')):'')+
@@ -541,7 +548,8 @@ function sheet(){
    '<div><span>الجاز المتبقي</span><b>'+(r.grem==null?'-':C.fmt(r.grem))+'</b> لتر'+(C.cmOk(D,r)?' <small>('+esc(r.gcm)+' سم)</small>':'')+'</div>'+
    (r.gasLeft!=null?'<div><span>الجاز يكفي</span><b>'+r.gasLeft.toFixed(1)+'</b> يوم</div>':'')+
    '<div><span>حرارة العنبر'+(String(g('tout')).trim()?' / برّه':'')+'</span><b>'+esc(g('tlo'))+'–'+esc(g('thi'))+(String(g('tout')).trim()?' / '+esc(g('tout')):'')+'</b></div>'+
-   '<div><span>الرطوبة · المية</span><b>'+esc(g('hum'))+'% · '+C.fmt(C.n(g('wat')))+'</b></div></div>'+
+   '<div><span>الرطوبة · المية</span><b>'+esc(g('hum'))+'% · '+C.fmt(C.n(g('wat')))+'</b></div>'+
+       (r.washCum>0?'<div><span>غسيل بلاستيك النهارده · الإجمالي</span><b>'+esc(C.washTxt(r.wash).split(' (')[0])+' · '+esc(C.washTxt(r.washCum))+'</b></div>':'')+'</div>'+
    (C.medText(S.v.M).length?'<p style="margin:6px 0">'+C.medText(S.v.M).map(esc).join('<br>')+'</p>':'')+
    (warns.length?'<ul class="warn">'+warns.join('')+'</ul>':'<p><span class="pill pg">مفيش تنبيهات</span></p>')+
    '<div class="row"><button type="button" id="copy">انسخ البيان للواتساب</button>'+(S.tg?'<button type="button" id="tgsend">ابعت على تليجرام</button>':'')+'<button type="button" id="edit">عدّل</button></div><p class="sub" id="cnote" aria-live="polite"></p></div>';
@@ -670,7 +678,8 @@ function tgSave(){
 document.addEventListener('input',function(e){
   var t=e.target;if(!t.id)return;
   if(t.id==='dt'||t.id.indexOf('tg')===0||t.id==='lu'||t.id==='lp')return;
-  if(S.mode==='clean'){if(S.cv&&(t.id==='cfw'||t.id==='cew'||t.id==='cnote')){S.cv[t.id.slice(1)]=t.value;t.classList.remove('bad');mark();}return;}
+  if(S.mode==='clean'){if(S.cv&&(t.id==='cfw'||t.id==='cew'||t.id==='cnote'||t.id==='cwash')){S.cv[t.id.slice(1)]=t.value;t.classList.remove('bad');
+    if(t.id==='cwash'){var w=$('cwcalc');if(w)w.innerHTML=cwashLine();}mark();}return;}
   if(!D)return;
   if(t.dataset.m&&medInput(t))return;
   if(t.classList.contains('tot'))return;

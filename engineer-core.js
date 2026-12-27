@@ -64,6 +64,9 @@ function prepare(cyc,farm,data,date){
   var otherShifts=today.some(function(r){return r.houseId!==FARM&&r.shift!=='s1';});
   var prevFarms=before.filter(function(r){return r.houseId===FARM;}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a._ts||0)-(b._ts||0);});
   var prevFarm=prevFarms.length?prevFarms[prevFarms.length-1]:null;
+  /* غسيل البلاستيك: إجمالي الرصات اللي اتغسلت في الدورة لحد امبارح (صف مزرعة واحد لكل يوم) */
+  var washByDate={};prevFarms.forEach(function(r){if(r.plasticWash!=null&&r.plasticWash!=='')washByDate[r.date]=Number(r.plasticWash)||0;});
+  var washBefore=Object.keys(washByDate).reduce(function(a,k){return a+washByDate[k];},0);
   /* العلف */
   var mBefore=moves.filter(function(m){return m.date&&m.date<date;});
   var gross=function(ms){return sum(ms.filter(function(m){return m.type==='in'||m.type==='transfer_in';}),function(m){return m.qty;});};
@@ -105,7 +108,7 @@ function prepare(cyc,farm,data,date){
     feedInOthers:net(others),feedInOthersGross:gross(others),ownFeedIn:ownFeedIn,ownFeedLate:ownFeedLate,
     defaultMode:(farmRow&&farmRow.feedMode)||(prevFarm&&prevFarm.feedMode)||(age<14?'bags':'stock'),
     defaultBagKg:(farmRow&&Number(farmRow.bagKg))||(prevFarm&&Number(prevFarm.bagKg))||50,
-    prevGasRem:prevGasRem,prevGasCum:prevGasCum,prevGasDate:prevGasDate,gasLog:gasLog};
+    prevGasRem:prevGasRem,prevGasCum:prevGasCum,prevGasDate:prevGasDate,gasLog:gasLog,washBefore:washBefore};
 }
 function s(v){return v==null?'':String(v);}
 function initialValues(D){
@@ -122,6 +125,7 @@ function initialValues(D){
   });
   v.fin=D.ownFeedIn?s(D.ownFeedIn.qty):'';
   v.flate=D.ownFeedLate?s(D.ownFeedLate.qty):'';
+  v.wash=fr&&fr.plasticWash!=null?s(fr.plasticWash):'';
   v.frem='';
   if(fr&&fr.feedRemSrc==='count'&&fr.feedRem!=null)v.frem=s(fr.feedRemCount!=null&&fr.feedRemCount!==''?fr.feedRemCount:fr.feedRem);
   else if(fr&&v.mode!=='bags'){
@@ -176,7 +180,8 @@ function compute(D,v){
   var ws=rows.filter(function(x){return x.w>0;});
   var gin=n(v.gin),grem=num(v.grem);
   var gw=gasWeek(D,grem==null?null:D.prevGasRem+gin-grem),tank=fuelTank(D.farm);
-  return {mode:mode,bagKg:bagKg,feedInToday:feedInToday,late:late,remCount:mode==='stock'?num(v.frem):null,used:used,rem:rem,prevRem:D.prevRem,prevRemSrc:D.prevRemSrc,
+  var wash=n(v.wash);
+  return {mode:mode,bagKg:bagKg,feedInToday:feedInToday,late:late,wash:wash,washCum:(D.washBefore||0)+wash,remCount:mode==='stock'?num(v.frem):null,used:used,rem:rem,prevRem:D.prevRem,prevRemSrc:D.prevRemSrc,
     rows:rows,tot:tot,gpbAll:used/Math.max(tot.now,1)*1000,avgW:ws.length?Math.round(sum(ws,function(x){return x.w;})/ws.length):0,
     feedInCum:D.feedInBefore+D.feedInOthersGross+n(v.fin)+late,usedCum:D.usedBefore+used,days:used>0?rem/used:0,
     gin:gin,grem:grem,prevGasRem:D.prevGasRem,gasUsed:grem==null?0:D.prevGasRem+gin-grem,gasHouses:tot.gas,
@@ -273,6 +278,7 @@ function buildWrites(D,v,opt){
   f.feedRem=Math.round(r.rem);f.feedRemSrc=r.mode==='stock'?'count':'calc';f.feedMode=r.mode;
   setOpt(f,'bagKg',r.mode==='bags'?r.bagKg:null);
   setOpt(f,'tempOut',num(v.tout));
+  setOpt(f,'plasticWash',n(v.wash)>0?n(v.wash):null);
   var fin=n(v.fin),own=D.ownFeedIn;
   if(fin>0){
     var m=own?JSON.parse(JSON.stringify(own)):{id:mk('fm'),type:'in',cycleId:cyc.id,farmId:fid,date:D.date,other:null};
@@ -307,10 +313,13 @@ function buildWrites(D,v,opt){
   return {paths:paths,rows:rows,result:r,changes:(D.farmRow&&f.engEditAt===now)?f.engChanges:[]};
 }
 var HOUSE_TRACK=[['dead','النافق'],['culls','الإعدام'],['feed','العلف'],['weight','الوزن']];
-var FARM_TRACK=[['tempHi','أعلى حرارة'],['tempLo','أقل حرارة'],['tempOut','حرارة برّه'],['humidity','الرطوبة'],['water','المية'],['gasRem','الجاز المتبقي'],['gasCm','قياس الجاز سم'],['gasIn','وارد الجاز'],['drinkers','السقايات'],['workers','العمال'],['vacation','الإجازات'],['notes','الملاحظات']];
+var FARM_TRACK=[['tempHi','أعلى حرارة'],['tempLo','أقل حرارة'],['tempOut','حرارة برّه'],['humidity','الرطوبة'],['water','المية'],['gasRem','الجاز المتبقي'],['gasCm','قياس الجاز سم'],['gasIn','وارد الجاز'],['drinkers','السقايات'],['workers','العمال'],['vacation','الإجازات'],['notes','الملاحظات'],['plasticWash','غسيل بلاستيك (رصة)']];
 function showVal(v){if(v==null||v==='')return '-';var x=Number(v);return (typeof v==='number'||(String(v).trim()!==''&&isFinite(x)))?String(Math.round(x*10)/10):String(v);}
 function diffVal(a,b){return showVal(a)!==showVal(b)&&!(showVal(a)==='-'&&showVal(b)==='0')&&!(showVal(a)==='0'&&showVal(b)==='-');}
 /* نص التعديل للتليجرام: 🔴 القديم ← 🟢 الجديد */
+/* الرصة = 20 قطعة 50×50 = 5 م² */
+function washTxt(r){var x=Number(r)||0;return fmt1(x)+' رصة ('+fmt(x*20)+' قطعة، '+fmt1(x*5)+' م²)';}
+function fmt1(v){var x=Math.round((Number(v)||0)*10)/10;return x.toLocaleString('en-US');}
 function changesText(ch,at){
   if(!ch||!ch.length)return '';
   var t=at?new Date(at).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'}):'';
@@ -332,6 +341,7 @@ function sheetText(D,v,r,date){
     L.push(x.name+': نافق '+fmt(x.dead)+(x.cul?' + إعدام '+fmt(x.cul):'')+'، تراكمي '+fmt(x.cum)+' ('+x.cumPct.toFixed(2)+'%)، الموجود '+fmt(x.now)+'، علف '+fmt(x.feed)+' كجم ('+fmt(x.gpb)+' جم/طائر)، وزن '+(x.w?fmt(x.w):'-')+(x.gas!=null?'، جاز '+fmt(x.gas)+' لتر':''));
   });
   L.push('العلف: وارد النهارده '+fmt(r.feedInToday)+'، استهلاك '+fmt(r.used)+'، المتبقي '+fmt(r.rem)+' كجم'+(r.late?' (منهم '+fmt(r.late)+' وارد بعد تقفيل البيان، داخلين في استهلاك بكرة)':'')+(r.days?' (يكفي '+r.days.toFixed(1)+' يوم)':''));
+  if(r.wash>0||r.washCum>0)L.push('غسيل بلاستيك النهارده: '+washTxt(r.wash)+' · الإجمالي: '+washTxt(r.washCum));
   if(r.grem!=null){
     L.push('الجاز: وارد '+fmt(r.gin)+'، استهلاك '+fmt(r.gasUsed)+' لتر'+(r.gasDays>1?' (عن '+r.gasDays+' أيام من '+dmy(D.prevGasDate)+')':'')+'، المتبقي '+fmt(r.grem)+' لتر'+(cmOk(D,r)?' ('+r.gcm+' سم)':'')+(r.gasLeft!=null?'، يكفي '+r.gasLeft.toFixed(1)+' يوم':''));
     if(r.gasWeek)L.push('جاز آخر 7 أيام: '+fmt(r.gasWeek.used)+' لتر، متوسط '+fmt(r.gasWeek.perDay)+' لتر في اليوم');
@@ -440,11 +450,14 @@ function cleanActs(all){
    .forEach(function(a){a=String(a||'').trim();if(a&&!seen[a]){seen[a]=1;out.push(a);}});
   return out;
 }
-function cleanPrep(farm,jobs,date){
+function cleanPrep(farm,jobs,date,since){
   var mine=(jobs||[]).filter(function(j){return j&&j._del==null&&j.farmId===farm.id&&j.date===date;});
   var own=mine.filter(function(j){return j.src==='eng';}).sort(function(a,b){return (b._ts||0)-(a._ts||0);})[0]||null;
-  var v=own?{fw:s(own.farmWorkers),ew:s(own.extWorkers),acts:(own.acts||[]).slice(),note:s(own.note)}:{fw:'',ew:'',acts:[],note:''};
-  return {farm:farm,date:date,own:own,others:mine.filter(function(j){return j!==own;}),v:v,
+  var v=own?{fw:s(own.farmWorkers),ew:s(own.extWorkers),acts:(own.acts||[]).slice(),note:s(own.note),wash:own.plasticWash!=null?s(own.plasticWash):''}:{fw:'',ew:'',acts:[],note:'',wash:''};
+  /* غسيل البلاستيك من بعد آخر دورة لحد امبارح */
+  var washBefore=(jobs||[]).filter(function(j){return j&&j._del==null&&j.farmId===farm.id&&j.date<date&&(!since||j.date>=since);})
+    .reduce(function(a,j){return a+(Number(j.plasticWash)||0);},0);
+  return {farm:farm,date:date,own:own,others:mine.filter(function(j){return j!==own;}),v:v,washBefore:washBefore,
     days:(jobs||[]).filter(function(j){return j&&j._del==null&&j.farmId===farm.id;}).map(function(j){return j.date;})};
 }
 function cleanValidate(v){
@@ -461,6 +474,7 @@ function cleanWrite(P,v,opt){
   o.farmId=P.farm.id;o.date=P.date;o.acts=acts;o.task=acts.join(' + ')||'نظافة';
   o.farmWorkers=fw;o.extWorkers=ew;o.totalWorkers=fw+ew;
   o.team=ew>0?[{type:'عامل نظافة',count:ew,costPer:0}]:[];o.totalCost=0;o.note=s(v.note).trim();
+  if(n(v.wash)>0)o.plasticWash=n(v.wash);else delete o.plasticWash;
   o.src='eng';o._ts=now;o._by=by;
   var paths={};paths['cleaningJobs/'+o.id]=o;return {paths:paths,row:o};
 }
@@ -468,6 +482,7 @@ function cleanText(P,v){
   var L=['نظافة '+P.farm.name+' '+dmy(P.date)];
   L.push('عمال المزرعة '+fmt(n(v.fw))+'، عمال خارجية '+fmt(n(v.ew))+'، الإجمالي '+fmt(n(v.fw)+n(v.ew)));
   if((v.acts||[]).length)L.push('اللي اتعمل: '+v.acts.join('، '));
+  if(n(v.wash)>0||P.washBefore>0)L.push('غسيل بلاستيك النهارده: '+washTxt(n(v.wash))+' · الإجمالي: '+washTxt((P.washBefore||0)+n(v.wash)));
   if(!blank(v.note))L.push('ملاحظات: '+String(v.note).trim());
   return L.join('\n');
 }
@@ -712,6 +727,6 @@ function reportCaption(rep){
 return {drawPdfPages:drawPdfPages,pdfFromJpegs:pdfFromJpegs,refFC:refFC,reportData:reportData,drawReport:drawReport,reportCaption:reportCaption,refW:refW,refF:refF,n:n,num:num,fmt:fmt,uid:uid,todayCairo:todayCairo,addDays:addDays,dayName:dayName,dmy:dmy,ageOn:ageOn,placedTotal:placedTotal,
   fuelTank:fuelTank,gasFromCm:gasFromCm,cmOk:cmOk,prepare:prepare,initialValues:initialValues,compute:compute,validate:validate,blockers:blockers,warnings:warnings,
   buildWrites:buildWrites,applyWrites:applyWrites,sheetText:sheetText,
-  UNITS:UNITS,medToday:medToday,medCarry:medCarry,changesText:changesText,medNames:medNames,lastUnit:lastUnit,drugCalc:drugCalc,medValidate:medValidate,medWrites:medWrites,medText:medText,
+  UNITS:UNITS,medToday:medToday,medCarry:medCarry,washTxt:washTxt,changesText:changesText,medNames:medNames,lastUnit:lastUnit,drugCalc:drugCalc,medValidate:medValidate,medWrites:medWrites,medText:medText,
   cleanActs:cleanActs,cleanPrep:cleanPrep,cleanValidate:cleanValidate,cleanWrite:cleanWrite,cleanText:cleanText};
 });
