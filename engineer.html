@@ -115,7 +115,7 @@ details.c summary{cursor:pointer;font-weight:800;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" crossorigin="anonymous"></script>
 <script src="sync2.js"></script>
-<script src="engineer-core.js?v=20261227w"></script>
+<script src="engineer-core.js?v=20261227x"></script>
 <script>
 /* شاشة المهندس — بتكتب في نفس صفوف br-mas (erp2): صف لكل عنبر (فترة s1) + صف تقفيل المزرعة (_farm_) + وارد العلف.
    لو اليوم متسجل قبل كده بيتفتح للتعديل، مش بيتضاف مرتين.
@@ -426,9 +426,7 @@ function render(){
     '<p class="sub" style="margin-top:12px">الجو</p><div class="g g3">'+inp('temp','حرارة العنبر دلوقتي')+inp('thi','أعلى حرارة')+inp('tlo','أقل حرارة')+
      inp('hum','الرطوبة %')+inp('tout','الحرارة برّه',{hint:'لو متاحة'})+'</div>'+
     '<p class="sub" style="margin-top:12px">المية والعمال</p><div class="g g3">'+inp('w1','خزان 1',{text:1})+inp('w2','خزان 2',{text:1})+inp('wat','المية',{hint:'لتر'})+
-     inp('workers','العمال')+inp('vac','أجازات')+inp('drink','السقوات',{hint:'السقوة 1000 لتر'})+inp('note','ملاحظات',{area:1})+'</div>'+
-    '<p class="sub" style="margin-top:12px">غسيل البلاستيك</p><div class="g">'+inp('wash','غسيل بلاستيك النهارده',{hint:'رصة، الرصة 20 قطعة = 5 م²'})+'</div>'+
-    '<div class="calc" id="wcalc"></div></section>';
+     inp('workers','العمال')+inp('vac','أجازات')+inp('drink','السقوات',{hint:'السقوة 1000 لتر'})+inp('note','ملاحظات',{area:1})+'</div></section>';
   h+='<section class="c" id="meds">'+medsHtml()+'</section>';
   h+='<div id="ok" aria-live="polite"></div><button class="go" id="go" type="button">حفظ</button><div id="sheetBox"></div>';
   if(S.role==='super'||S.role==='admin')h+=ownerBox();
